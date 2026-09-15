@@ -378,7 +378,7 @@
         var wkRec = allAttendance[wk] || {};
         var v = wkRec[studentId];
         var st = (v && typeof v === 'object') ? v.status : v;
-        if(st==='ontime') total += 1;
+        if(st==='ontime' || st==='late') total += 1;
       });
     } else {
       Object.keys(allChecks).forEach(function(wk){
