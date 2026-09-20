@@ -368,16 +368,47 @@
     return total;
   }
 
+  function formatKDate(wk){
+    var parts = wk.split('-');
+    return parseInt(parts[1],10)+'월'+parseInt(parts[2],10)+'일';
+  }
+
+  function getItemDetailDates(studentId, itemId, year, month){
+    var item = null;
+    for(var i=0;i<state.items.length;i++){ if(state.items[i].id===itemId) item = state.items[i]; }
+    var entries = [];
+    if(item && item.linked){
+      Object.keys(allAttendance).forEach(function(wk){
+        if(String(year)!==wk.slice(0,4)) return;
+        if(month && String(month).padStart(2,'0')!==wk.slice(5,7)) return;
+        var v = (allAttendance[wk]||{})[studentId];
+        var st = (v && typeof v === 'object') ? v.status : v;
+        if(st==='ontime' || st==='late') entries.push({wk:wk, val:1, late:(st==='late')});
+      });
+    } else {
+      Object.keys(allChecks).forEach(function(wk){
+        if(String(year)!==wk.slice(0,4)) return;
+        if(month && String(month).padStart(2,'0')!==wk.slice(5,7)) return;
+        var rec = (allChecks[wk]||{})[studentId];
+        if(rec && rec[itemId]) entries.push({wk:wk, val:rec[itemId]});
+      });
+    }
+    entries.sort(function(a,b){ return a.wk.localeCompare(b.wk); });
+    return entries;
+  }
+
   function computeAttendanceLeaderboard(year, month){
     var rows = state.students.map(function(s){
       var attendCount = 0, top3Count = 0;
       Object.keys(allAttendance).forEach(function(wk){
         if(String(year)!==wk.slice(0,4)) return;
         if(month && String(month).padStart(2,'0')!==wk.slice(5,7)) return;
-        var rec = (allAttendance[wk]||{})[s.id];
+        var wkData = allAttendance[wk] || {};
+        var rec = wkData[s.id];
         if(rec && typeof rec === 'object' && rec.status==='ontime'){
           attendCount++;
-          if(typeof rec.seq === 'number' && rec.seq <= 3) top3Count++;
+          var denseRanks = computeDenseRanks(wkData);
+          if(denseRanks[s.id] && denseRanks[s.id] <= 3) top3Count++;
         }
       });
       return {id:s.id, name:s.name, grade:s.grade, attendCount:attendCount, top3Count:top3Count};
@@ -438,6 +469,24 @@
     return list;
   }
 
+  function computeDenseRanks(weekData){
+    var list = [];
+    Object.keys(weekData||{}).forEach(function(sid){
+      var rec = weekData[sid];
+      if(rec && typeof rec === 'object' && rec.status==='ontime' && typeof rec.seq === 'number'){
+        list.push({id:sid, seq:rec.seq});
+      }
+    });
+    list.sort(function(a,b){ return a.seq - b.seq; });
+    var rankMap = {};
+    var currentRank = 0, lastSeq = null;
+    list.forEach(function(o){
+      if(lastSeq===null || o.seq!==lastSeq){ currentRank++; lastSeq = o.seq; }
+      rankMap[o.id] = currentRank;
+    });
+    return rankMap;
+  }
+
   function nextSeq(wk){
     var max = 0;
     var wkData = state.attendance[wk] || {};
@@ -457,6 +506,7 @@
     var weekNum = Math.floor((d.getDate() - firstSun.getDate())/7) + 1;
 
     var ranked = getRankedList(wk);
+    var denseRanks = computeDenseRanks(data);
     var lines = [];
     lines.push('['+mm+'월 '+weekNum+'주 출석현황] ('+wk+')');
     lines.push('');
@@ -465,7 +515,7 @@
         var s = null;
         for(var j=0;j<state.students.length;j++){ if(state.students[j].id===o.id) s = state.students[j]; }
         if(!s) return;
-        var rank = o.seq;
+        var rank = denseRanks[o.id];
         lines.push((medal[rank] || (rank+'등'))+' '+s.name);
       });
     } else {
@@ -503,6 +553,7 @@
     var rankedList = getRankedList(wk);
     var rankedIndex = {};
     rankedList.forEach(function(o, i){ rankedIndex[o.id] = i; });
+    var denseRanks = computeDenseRanks(data);
 
     var rows = '';
     groupedGrades().forEach(function(g){
@@ -510,10 +561,11 @@
       state.students.filter(function(s){return s.grade===g;}).forEach(function(s){
         var rec = data[s.id];
         var st = (rec && typeof rec === 'object') ? rec.status : (rec || '');
-        var rank = (rec && typeof rec === 'object' && typeof rec.seq === 'number') ? rec.seq : null;
+        var hasSeq = !!(rec && typeof rec === 'object' && typeof rec.seq === 'number');
+        var rank = hasSeq ? denseRanks[s.id] : null;
         var rankBadge = rank ? '<span class="rank-badge">'+(medal[rank] || (rank+'등'))+'</span>' : '';
         var reorderBtns = '';
-        if(rank){
+        if(hasSeq){
           reorderBtns =
             '<button class="ord-btn" onclick="App.moveRank(\''+s.id+'\',-1)">▲</button>'+
             '<button class="ord-btn" onclick="App.moveRank(\''+s.id+'\',1)">▼</button>';
@@ -526,7 +578,7 @@
           '<button class="att-btn '+(st==='late'?'on':'')+'" onclick="App.markAttendance(\''+s.id+'\',\'late\')">지각</button>'+
           '<button class="att-btn '+(st==='absent'?'on':'')+'" onclick="App.markAttendance(\''+s.id+'\',\'absent\')">결석</button>'+
           '</div>'+
-          (rank ? '<div class="att-time">'+rankBadge+reorderBtns+'</div>' : '')+
+          (hasSeq ? '<div class="att-time">'+rankBadge+reorderBtns+'</div>' : '')+
           '</div>';
       });
     });
@@ -721,7 +773,7 @@
       state.students.forEach(function(s){
         var rec = data[s.id];
         var v = rec ? rec[it.id] : 0;
-        if(v) names.push(v>1 ? (s.name+'('+v+')') : s.name);
+        if(v) names.push(s.name+'('+v+')');
       });
       lines.push(it.name+': '+(names.length ? names.join(', ') : '-'));
     });
@@ -835,7 +887,8 @@
           var v = computeTotal(s.id, it.id, y, m);
           sum += v;
           if(!it.linked) sumNoAttend += v;
-          return '<div class="tot-col">'+v+'</div>';
+          var clickable = v ? ' style="cursor:pointer;text-decoration:underline dotted;" onclick="App.showItemDetail(\''+s.id+'\',\''+it.id+'\')"' : '';
+          return '<div class="tot-col"'+clickable+'>'+v+'</div>';
         }).join('');
         rows += '<div class="tot-row"><div class="tot-name">'+esc(s.name)+'</div>'+cols+
           '<div class="tot-col strong">'+sum+'</div><div class="tot-col strong">'+sumNoAttend+'</div></div>';
@@ -2060,6 +2113,21 @@
       render();
       db.collection('talent_awards').doc(id).delete()
         .catch(function(e){ window.alert('삭제 실패: '+e.message); });
+    },
+    showItemDetail: function(studentId, itemId){
+      var stu = null;
+      for(var i=0;i<state.students.length;i++){ if(state.students[i].id===studentId) stu = state.students[i]; }
+      var item = null;
+      for(var j=0;j<state.items.length;j++){ if(state.items[j].id===itemId) item = state.items[j]; }
+      var entries = getItemDetailDates(studentId, itemId, state.totalsYear, state.totalsMonth);
+      var name = stu ? stu.name : '';
+      var itemName = item ? item.name : '';
+      if(!entries.length){ window.alert(name+' - '+itemName+': 기록이 없어요'); return; }
+      var lines = entries.map(function(e){
+        var extra = e.late ? '(지각)' : (e.val>1 ? '('+e.val+'점)' : '');
+        return formatKDate(e.wk)+extra;
+      });
+      window.alert(name+' - '+itemName+' ('+entries.length+'회)\n'+lines.join(', '));
     },
     setTotalsYear: function(v){ state.totalsYear = parseInt(v,10); render(); },
     setTotalsMonth: function(v){ state.totalsMonth = parseInt(v,10); render(); },
