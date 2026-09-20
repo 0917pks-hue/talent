@@ -76,6 +76,8 @@
   .chk-head{font-size:11px;color:var(--gray);font-weight:700;}
   .chk-name{flex:0 0 84px;font-size:14px;font-weight:600;}
   .chk-col{flex:1;text-align:center;}
+  .chk-val{width:34px;margin-left:4px;border:1px solid var(--line);border-radius:5px;
+    padding:1px 2px;font-size:11px;text-align:center;vertical-align:middle;}
   .chk-col input{width:18px;height:18px;}
   .tot-row{display:flex;align-items:center;padding:7px 2px;border-bottom:1px solid var(--line);
     font-size:13px;}
@@ -244,31 +246,7 @@
   var allChecks = {};
 
   function ensureSeed(){
-    return db.collection('talent_students').limit(1).get().then(function(stuSnap){
-      var p1 = Promise.resolve();
-      if(stuSnap.empty){
-        var batch = db.batch();
-        DEFAULT_STUDENTS.forEach(function(s,i){
-          var ref = db.collection('talent_students').doc();
-          batch.set(ref, {name:s.name, grade:s.grade, order:i, active:true});
-        });
-        p1 = batch.commit();
-      }
-      return p1;
-    }).then(function(){
-      return db.collection('talent_items').limit(1).get();
-    }).then(function(itemSnap){
-      if(itemSnap.empty){
-        var batch = db.batch();
-        DEFAULT_ITEMS.forEach(function(it){
-          var ref = db.collection('talent_items').doc(it.id);
-          batch.set(ref, {name:it.name, linked:it.linked, order:it.order, weight:it.weight, aliases:[]});
-        });
-        return batch.commit();
-      }
-    }).then(function(){
-      return db.collection('talent_links').limit(1).get();
-    }).then(function(linkSnap){
+    return db.collection('talent_links').limit(1).get().then(function(linkSnap){
       if(linkSnap.empty){
         return db.collection('talent_links').add({
           label:'📖 주일설교 묵상노트', url:'https://sermon-app-note.netlify.app', order:0
@@ -372,7 +350,6 @@
     var total = 0;
     if(item && item.linked){
       Object.keys(allAttendance).forEach(function(wk){
-        if(!isSundayKey(wk)) return;
         if(String(year)!==wk.slice(0,4)) return;
         if(month && String(month).padStart(2,'0')!==wk.slice(5,7)) return;
         var wkRec = allAttendance[wk] || {};
@@ -382,7 +359,6 @@
       });
     } else {
       Object.keys(allChecks).forEach(function(wk){
-        if(!isSundayKey(wk)) return;
         if(String(year)!==wk.slice(0,4)) return;
         if(month && String(month).padStart(2,'0')!==wk.slice(5,7)) return;
         var rec = (allChecks[wk]||{})[studentId];
@@ -396,7 +372,6 @@
     var rows = state.students.map(function(s){
       var attendCount = 0, top3Count = 0;
       Object.keys(allAttendance).forEach(function(wk){
-        if(!isSundayKey(wk)) return;
         if(String(year)!==wk.slice(0,4)) return;
         if(month && String(month).padStart(2,'0')!==wk.slice(5,7)) return;
         var rec = (allAttendance[wk]||{})[s.id];
@@ -777,8 +752,11 @@
         var rec = data[s.id] || {};
         rows += '<div class="chk-row"><div class="chk-name">'+esc(s.name)+'</div>'+
           items.map(function(it){
-            return '<div class="chk-col"><input type="checkbox" '+(rec[it.id]?'checked':'')+
-              ' onchange="App.toggleCheck(\''+s.id+'\',\''+it.id+'\')"></div>';
+            var v = rec[it.id] || 0;
+            var valBox = v ? '<input type="number" min="0" value="'+v+'" class="chk-val" '+
+              'onchange="App.setCheckValue(\''+s.id+'\',\''+it.id+'\',this.value)">' : '';
+            return '<div class="chk-col"><input type="checkbox" '+(v?'checked':'')+
+              ' onchange="App.toggleCheck(\''+s.id+'\',\''+it.id+'\')">'+valBox+'</div>';
           }).join('')+'</div>';
       });
     });
@@ -898,10 +876,10 @@
     if(state.admin){
       var ghosts = getGhostWeekKeys();
       if(ghosts.length){
-        ghostCard = '<div class="card" style="border-color:var(--red);">'+
-          '<div style="font-size:13px;color:var(--red);">⚠️ 비정상 날짜 데이터 '+ghosts.length+'건 발견: '+
+        ghostCard = '<div class="card">'+
+          '<div style="font-size:13px;color:var(--gray);">ℹ️ 일요일이 아닌 날짜로 저장된 데이터 '+ghosts.length+'건: '+
           ghosts.map(function(g){return esc(g);}).join(', ')+
-          '<br>(일요일이 아닌 날짜로 저장된 데이터로, 집계에서는 이미 제외했어요)</div>'+
+          '<br>(토요놀이마당 등 정상적인 기록일 수 있어 집계에는 포함돼요. 실수로 잘못 입력된 것이면 아래에서 지워주세요)</div>'+
           '<button class="del-btn" style="margin-top:8px;" onclick="App.cleanupGhostWeeks()">이 데이터 삭제</button>'+
           '</div>';
       }
@@ -1898,6 +1876,20 @@
       state.totalsLoaded = false;
       render();
       var patch = {}; patch[studentId] = {}; patch[studentId][itemId] = next;
+      db.collection('talent_checks').doc(wk).set(patch, {merge:true})
+        .catch(function(e){ window.alert('저장 실패: '+e.message); });
+    },
+    setCheckValue: function(studentId, itemId, value){
+      if(!state.admin) return;
+      var wk = state.weekId;
+      var v = parseInt(value,10);
+      if(isNaN(v) || v<0) v = 0;
+      state.checksAll[wk] = state.checksAll[wk] || {};
+      state.checksAll[wk][studentId] = state.checksAll[wk][studentId] || {};
+      state.checksAll[wk][studentId][itemId] = v;
+      state.totalsLoaded = false;
+      render();
+      var patch = {}; patch[studentId] = {}; patch[studentId][itemId] = v;
       db.collection('talent_checks').doc(wk).set(patch, {merge:true})
         .catch(function(e){ window.alert('저장 실패: '+e.message); });
     },
