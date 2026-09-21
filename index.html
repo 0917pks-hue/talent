@@ -169,6 +169,41 @@
   var BUDGET_INCOME_CATS = ['지원금','찬조','이월금'];
   var BUDGET_EXPENSE_CATS = ['토요놀이마당','여름성경학교','주일간식','기타행사'];
 
+  var RECOVERY_ATTENDANCE_TEXT =
+"5월1주 출석 1.김민율2.피연주3.김시원\n"+
+"5월2주 출석 1.김민율2.김하늬3.박건휘\n"+
+"5월3주 출석 1.김민율\n"+
+"5월4주 출석 1.김민율2.피연주\n"+
+"5월5주 출석 1.김민율 정선우2.박건휘\n"+
+"6월1주 출석 1.김민율2.이연우3.김시원4.김하늬5.피성주6.피연주\n"+
+"6월2주 출석 1.김민율2.피성주3.피연주4.김하늬5.김시원6.이연우\n"+
+"6월3주 출석 1.김민율2.김하늬3.피성주4.피연주5.정선우6.박건휘\n"+
+"6월4주 출석 1.김민율2.김하늬3.박건휘\n"+
+"7월1주 출석 1.정선우2.김민율3.김하늬4.피성주 피연주5.이연우 예서하\n"+
+"7월2주 출석 1.김민율2.김하늬3.이연우4.박건휘5.예서하\n"+
+"7월3주 출석 1.김민율2.정선우3.박건휘4.피성주5.피연주\n"+
+"7월4주 출석 1.이연우2.김민율3.박건휘\n"+
+"8월1주 출석 1.김민율2.이연우3.정선우4.피연주 피성주\n"+
+"8월2주 출석 1.이연우 김민율2.피연주 김하늬\n"+
+"8월3주 출석 1.김민율2.정선우3.김하늬4.이연우 예서하5.피성주 피연주\n"+
+"8월4주 출석 1.김민율2.이연우3.김시원4.정선우5.박건휘6.김하늬7.피연주\n"+
+"8월5주 출석 1.김민율2.이연우3.예서하4.정선우5.박건휘6.피성주";
+
+  var RECOVERY_CHECKS_TEXT =
+"5월1주\n"+
+"기타 김민율1\n\n"+
+"5월2주\n"+
+"기타 건휘1 하늬1 민율1\n\n"+
+"5월3주\n"+
+"요송 김민율1 피성주1\n"+
+"말씀 하늬1\n\n"+
+"6월1주\n"+
+"요송 피연주1\n"+
+"말씀 김민율1\n\n"+
+"6월4주\n"+
+"요송 민율1 연주1 하늬1 연우1\n"+
+"말씀 건휘1 성주1";
+
   function localISO(d){
     var y = d.getFullYear();
     var m = String(d.getMonth()+1).padStart(2,'0');
@@ -725,6 +760,7 @@
     var html = '<div class="card">'+btn+
       '<div class="form-row" style="margin-top:10px;"><label>연도</label>'+
       '<select onchange="App.setBulkYear(this.value)">'+yearOpts+'</select></div>'+
+      '<button class="btn-secondary" style="margin-top:6px;" onclick="App.fillRecoveryAttendance()">5~9월 출석 데이터 채우기</button>'+
       '<textarea id="bulkText" rows="6" style="width:100%;border:1px solid var(--line);'+
       'border-radius:8px;padding:8px;font-size:13px;margin-top:6px;" '+
       'placeholder="예: 8월1주 출석 1.민율2.연우3.선우...">'+esc(state.bulkText||'')+'</textarea>'+
@@ -830,6 +866,7 @@
     var html = '<div class="card">'+btn+
       '<div class="form-row" style="margin-top:10px;"><label>연도</label>'+
       '<select onchange="App.setCheckBulkYear(this.value)">'+yearOpts+'</select></div>'+
+      '<button class="btn-secondary" style="margin-top:6px;" onclick="App.fillRecoveryChecks()">5~6월 체크 데이터 채우기</button>'+
       '<textarea id="checkBulkText" rows="6" style="width:100%;border:1px solid var(--line);'+
       'border-radius:8px;padding:8px;font-size:13px;margin-top:6px;" '+
       'placeholder="예: 1월2주\n요송 연주1 하늬1 민율1\n말씀 민율1 건휘1">'+esc(state.checkBulkText||'')+'</textarea>'+
@@ -1852,6 +1889,13 @@
       if(!state.bulkOpen) state.bulkPreview = null;
       render();
     },
+    fillRecoveryAttendance: function(){
+      if(!state.admin) return;
+      state.bulkYear = 2026;
+      state.bulkText = RECOVERY_ATTENDANCE_TEXT;
+      state.bulkPreview = null;
+      render();
+    },
     setBulkYear: function(v){ state.bulkYear = parseInt(v,10); render(); },
     previewBulk: function(){
       var text = document.getElementById('bulkText').value;
@@ -1889,6 +1933,13 @@
       if(!state.admin) return;
       state.checkBulkOpen = !state.checkBulkOpen;
       if(!state.checkBulkOpen) state.checkBulkPreview = null;
+      render();
+    },
+    fillRecoveryChecks: function(){
+      if(!state.admin) return;
+      state.checkBulkYear = 2026;
+      state.checkBulkText = RECOVERY_CHECKS_TEXT;
+      state.checkBulkPreview = null;
       render();
     },
     setCheckBulkYear: function(v){ state.checkBulkYear = parseInt(v,10); render(); },
