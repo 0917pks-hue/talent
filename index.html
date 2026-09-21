@@ -436,6 +436,7 @@
     var rows = state.students.map(function(s){
       var attendCount = 0, top3Count = 0;
       Object.keys(allAttendance).forEach(function(wk){
+        if(!isSundayKey(wk)) return;
         if(String(year)!==wk.slice(0,4)) return;
         if(month && String(month).padStart(2,'0')!==wk.slice(5,7)) return;
         var wkData = allAttendance[wk] || {};
