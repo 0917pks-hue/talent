@@ -974,6 +974,19 @@
       '<select onchange="App.setAwardsMonth(this.value)">'+yMonthOpts+'</select>'+
       '</div>';
 
+    var orphanCard = '';
+    if(state.admin){
+      var orphanCount = state.awards.filter(function(a){
+        return !state.students.some(function(s){ return s.id===a.studentId; });
+      }).length;
+      if(orphanCount){
+        orphanCard = '<div class="card">'+
+          '<div style="font-size:13px;color:var(--gray);">ℹ️ (삭제된 학생) 관련 시상 기록 '+orphanCount+'건이 있어요.</div>'+
+          '<button class="del-btn" style="margin-top:8px;" onclick="App.cleanupOrphanedAwards()">이 기록 전부 삭제</button>'+
+          '</div>';
+      }
+    }
+
     var filtered = state.awards.filter(function(a){
       if(state.awardsYear!=='all' && a.date.slice(0,4)!==String(state.awardsYear)) return false;
       if(state.awardsMonth && a.date.slice(5,7)!==String(state.awardsMonth).padStart(2,'0')) return false;
@@ -1015,7 +1028,7 @@
         (state.admin ? '<button class="btn-secondary" style="margin-top:6px;padding:4px 10px;font-size:12px;" onclick="App.toggleAwardEdit(\''+a.id+'\')">수정</button>' : '')+
         '</div>';
     }).join('') || '<p class="empty">해당 기간의 시상 내역이 없어요.</p>';
-    return addForm+filterNav+'<div class="card">'+list+'</div>';
+    return addForm+filterNav+orphanCard+'<div class="card">'+list+'</div>';
   }
 
   function renderMarket(){
@@ -2113,6 +2126,20 @@
       render();
       db.collection('talent_awards').doc(id).delete()
         .catch(function(e){ window.alert('삭제 실패: '+e.message); });
+    },
+    cleanupOrphanedAwards: function(){
+      if(!state.admin) return;
+      var orphans = state.awards.filter(function(a){
+        return !state.students.some(function(s){ return s.id===a.studentId; });
+      });
+      if(!orphans.length){ window.alert('삭제할 기록이 없어요'); return; }
+      if(!window.confirm('(삭제된 학생) 관련 시상 기록 '+orphans.length+'건을 전부 삭제할까요?\n되돌릴 수 없어요.')) return;
+      var batch = db.batch();
+      orphans.forEach(function(a){ batch.delete(db.collection('talent_awards').doc(a.id)); });
+      var orphanIds = orphans.map(function(a){ return a.id; });
+      state.awards = state.awards.filter(function(a){ return orphanIds.indexOf(a.id)===-1; });
+      render();
+      batch.commit().catch(function(e){ window.alert('삭제 실패: '+e.message); });
     },
     showItemDetail: function(studentId, itemId){
       var stu = null;
