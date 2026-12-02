@@ -66,7 +66,7 @@
   .tap-label{font-size:clamp(14px,1.5vw,24px);color:var(--gray);margin:2.4vh 0 1vh;}
   /* result */
   .res-table{background:#fff;border-radius:16px;border:1px solid var(--line);width:100%;max-width:1000px;overflow:hidden;}
-  .res-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;align-items:center;padding:1.1vh 1.4vw;
+  .res-row{display:grid;grid-template-columns:1.6fr 1fr .8fr 1.1fr 1.1fr 1fr .9fr;text-align:center;align-items:center;padding:1.1vh 1.4vw;
     border-bottom:1px solid var(--line);font-size:clamp(16px,1.8vw,30px);}
   .res-row:last-child{border-bottom:none;}
   .res-row.head{background:var(--navy);color:#fff;font-weight:700;font-size:clamp(13px,1.3vw,22px);}
@@ -79,9 +79,20 @@
   .card.flip .card-inner{transform:rotateY(180deg);}
   .face{position:absolute;inset:0;border-radius:18px;display:flex;align-items:center;justify-content:center;
     backface-visibility:hidden;font-weight:900;padding:8px;}
-  .front{background:var(--navy);color:var(--gold);font-size:clamp(30px,4vw,70px);}
+  .front{background:var(--navy);color:var(--gold);flex-direction:column;gap:.3vh;position:relative;}
+  .front .cnum{position:absolute;top:6px;left:10px;font-size:clamp(14px,1.6vw,28px);color:#fff;opacity:.85;}
+  .front .cemo{font-size:clamp(28px,3.6vw,64px);line-height:1;}
+  .front .cword{font-size:clamp(16px,1.9vw,34px);color:var(--gold);}
   .back{background:var(--gold);color:var(--navy-dark);transform:rotateY(180deg);font-size:clamp(14px,1.7vw,28px);line-height:1.3;}
-  .card.used .front{background:#c9c3b5;color:#eee;}
+  .card.opened .back{background:#e9e2d0;color:#8a8577;}
+  .card.opened{cursor:default;}
+  .back .cby{font-size:.75em;margin-top:4px;color:var(--navy);opacity:.8;}
+  .left-box{margin-top:2vh;background:#fff;border:1px solid var(--line);border-radius:12px;padding:1vh 1.4vw;font-size:clamp(14px,1.5vw,24px);max-width:1100px;}
+  .left-box .gone{text-decoration:line-through;color:#bbb;}
+  .card.shake .card-inner{animation:shake .12s infinite;}
+  @keyframes shake{0%{transform:translateX(0) rotate(0)}25%{transform:translateX(-6px) rotate(-2deg)}75%{transform:translateX(6px) rotate(2deg)}100%{transform:translateX(0)}}
+  .confetti{position:fixed;top:-20px;width:12px;height:18px;border-radius:3px;z-index:999;pointer-events:none;animation:fall linear forwards;}
+  @keyframes fall{to{top:105vh;transform:rotate(720deg) translateX(40px);}}
   /* edit */
   .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;width:100%;max-width:1000px;margin:0 auto 14px;text-align:left;}
   .panel label{display:block;font-size:13px;color:var(--gray);margin:10px 0 4px;}
@@ -89,6 +100,18 @@
   .panel textarea{min-height:200px;line-height:1.5;}
   .hint{font-size:12px;color:var(--gray);white-space:pre-wrap;background:var(--cream);border-radius:8px;padding:8px;margin-top:6px;}
   .msg{color:var(--gray);font-size:clamp(14px,1.4vw,22px);}
+  .navtabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0 0 2vh;}
+  .navtab{border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:12px;padding:1vh 1.4vw;font-size:clamp(14px,1.3vw,22px);font-weight:800;}
+  .navtab.on{background:var(--navy);color:#fff;}
+  .answer-box{background:#fff;border:5px solid var(--green);border-radius:20px;padding:2vh 3vw;font-size:clamp(26px,3.4vw,60px);font-weight:900;color:var(--green);}
+  .wk-tag{background:#fff;border:1px solid var(--line);color:var(--gray);border-radius:999px;padding:3px 12px;font-size:clamp(12px,1.1vw,18px);}
+  .pv{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:14px;background:#fff;}
+  .pv b{color:var(--navy);} .pv .ty{display:inline-block;background:var(--gold);border-radius:6px;padding:0 6px;margin-right:6px;font-size:12px;font-weight:700;}
+  .pv.warn{border-color:var(--red);} .warnline{color:var(--red);font-size:13px;margin-top:4px;}
+  .in-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+  .in-btns label.fbtn{display:inline-block;margin:0;border:2px solid var(--navy);border-radius:10px;padding:9px 14px;font-size:15px;font-weight:700;color:var(--navy);background:#fff;cursor:pointer;}
+  .in-btns input[type=file]{display:none;}
+  .status{font-size:14px;color:var(--blue);margin-top:6px;min-height:18px;}
   /* ---- 휴대폰 화면 ---- */
   @media (max-width:700px){
     #app{padding:10px 12px;}
@@ -114,7 +137,7 @@
     .res-row.head{font-size:12px;}
     .celebrate{font-size:24px;}
     .board{grid-template-columns:repeat(3,1fr);gap:8px;}
-    .front{font-size:28px;} .back{font-size:13px;}
+    .front .cemo{font-size:26px;} .front .cword{font-size:14px;} .front .cnum{font-size:12px;top:4px;left:6px;} .back{font-size:13px;}
     .panel textarea{min-height:160px;}
   }
 </style>
@@ -134,8 +157,20 @@
   var db = firebase.firestore();
   var ADMIN_PASSWORD = "3574";
   var ITEM_ID = "sermon_quiz";          // 달란트 앱 talent_items / talent_checks 에 쓰는 항목 id
-  var WEEKLY_CAP = 3;
+  function maxPts(){ return scoredCount()+1; }   // 만점 = 정답 문제 수 + 발표 1점
   var COLORS = ['#d9534f','#3b6fd6','#2f9e5f','#c9a24b'];
+  // 뽑기 카드 앞면 (번호 + 성경·교회 단어) — 아이들이 "7번 무지개!"처럼 쉽게 고르도록
+  var DEFAULT_CARD_WORDS = "❤️ 사랑, 🙏 기도, 🎵 찬양, 📖 성경, 🕊️ 비둘기, 🌈 무지개, 🐑 어린양, ⛪ 교회, 🍞 오병이어, 🚢 노아방주, 👑 다윗왕, ✝️ 십자가";
+  // "❤️ 사랑, 🙏 기도, ..." → [['❤️','사랑'], ...] 12장 (모자라면 반복, 그림 없이 단어만 써도 됨)
+  function cardLabels(){
+    var items=(S.settings.cardWords||DEFAULT_CARD_WORDS).split(',').map(function(x){return x.trim();}).filter(Boolean).map(function(x){
+      var m=x.match(/^(\S+)\s+(.+)$/);
+      if(m && !/[가-힣A-Za-z0-9]/.test(m[1])) return [m[1],m[2]];   // 첫 칸이 그림(이모지)이면 분리
+      return ['',x];
+    });
+    if(!items.length) items=[['','?']];
+    var out=[]; for(var i=0;i<12;i++) out.push(items[i%items.length]); return out;
+  }
 
   // ---- 11월 2주 (2026-11-08) 말씀 기반 기본 문제 ----
   var DEFAULT_QUIZZES = {
@@ -154,7 +189,8 @@
   };
   var DEFAULT_SETTINGS = {
     threshold: 3,
-    prizes: ["다음 주 찬양 고르기","간식 먼저 고르기","선생님 의자에 앉기","스티커 2장","사탕 2개","젤리 1개","오늘의 기도 리더","칭찬 도장 2개"]
+    cardWords: "",
+    prizes: ["다음 주 찬양 고르기 x1","선생님 의자에 앉기 x1","간식 먼저 고르기 x2","오늘의 기도 리더 x2","스티커 2장 x3","사탕 2개 x3"]
   };
 
   // ---------- utils ----------
@@ -176,9 +212,87 @@
         out.push({type:'choice', q:p[1], options:opts, answer:Math.max(1,parseInt(p[3],10)||1)-1, explain:p[4]||''}); }
       else if(t==='순서') out.push({type:'order', q:p[1], items:(p[2]||'').split('/').map(function(s){return s.trim();}).filter(Boolean), explain:p[3]||''});
       else if(t==='적용') out.push({type:'apply', q:p[1]});
+      else if(t==='단답') out.push({type:'short', q:p[1], answer:p[2]||'', explain:p[3]||''});
     });
     return out;
   }
+
+  // ---------- 자유 형식 → 표준 형식 변환 ----------
+  // 예) "1. 헤롯 왕은 하나님께 영광을 돌렸다 (O/X)  정답: X"
+  //     "2. 생명을 주시는 분은? ① 헤롯 ② 하나님 ③ 나  답: ②"
+  //     "3. 이야기 순서대로 놓아요 ㄱ.… ㄴ.… 정답: ㄴ-ㄱ-ㄷ"
+  //     "4. 헤롯이 연설한 도시는?  정답: 가이사랴"   (→ 단답)
+  //     "5. 이번 주에 어떻게 영광을 돌릴까요?"        (정답 없으면 → 생각 나누기)
+  var CIRC='①②③④⑤⑥⑦⑧⑨', HANG='가나다라마바', JAMO='ㄱㄴㄷㄹㅁㅂ', ABC='abcdef';
+  function clean(x){ return String(x||'').replace(/\|/g,'｜').replace(/\//g,'／').replace(/\s+/g,' ').trim(); }
+  function markIndex(m){ m=String(m).trim().replace(/[\.\)\(번]/g,'');
+    var i=CIRC.indexOf(m); if(i>=0) return i; i=HANG.indexOf(m); if(i>=0&&m.length===1) return i; i=JAMO.indexOf(m); if(i>=0) return i;
+    i=ABC.indexOf(m.toLowerCase()); if(i>=0&&m.length===1) return i; if(/^\d+$/.test(m)) return parseInt(m,10)-1; return -1; }
+  function splitOptions(text){
+    var re=/(^|\s)(?:\(?([1-6])\)|([1-6])\.|([가나다라마바])[\.\)]|([ㄱㄴㄷㄹㅁㅂ])[\.\)]|([a-dA-D])[\.\)]|([①②③④⑤⑥⑦⑧⑨]))\s*/g, ms=[], m;
+    while((m=re.exec(text))){ var fam=m[2]?'p':m[3]?'d':m[4]?'h':m[5]?'j':m[6]?'a':'c';
+      var ch=m[2]||m[3]||m[4]||m[5]||m[6]||m[7]; ms.push({pos:m.index+m[1].length, end:re.lastIndex, fam:fam, idx:markIndex(ch)}); }
+    var best=[];
+    ms.forEach(function(st,i){ if(st.idx!==0) return; var chain=[st];
+      for(var j=i+1;j<ms.length;j++){ var last=chain[chain.length-1]; if(ms[j].fam===st.fam && ms[j].idx===last.idx+1) chain.push(ms[j]); }
+      if(chain.length>best.length) best=chain; });
+    if(best.length<2) return {q:text.trim(), opts:[]};
+    var opts=best.map(function(c,k){ return text.slice(c.end, k+1<best.length?best[k+1].pos:text.length).trim(); });
+    return {q:text.slice(0,best[0].pos).trim(), opts:opts};
+  }
+  function looseToStandard(raw){
+    var lines=String(raw||'').replace(/\r/g,'').split('\n').map(function(l){return l.trim();}).filter(Boolean);
+    if(!lines.length) return {text:'',warnings:[]};
+    var std=lines.filter(function(l){ return /^(OX|선택|순서|적용|단답)\s*\|/.test(l); });
+    if(std.length>=lines.length*0.6) return {text:std.join('\n'),warnings:[]};      // 이미 표준 형식
+    // 문제 덩어리 나누기: "1." "1번" "문제1" "Q1" 은 새 문제, "1)" "(1)" 은 보기로 봄
+    //  같은 문제 안에서 "1." 으로 다시 시작하는 번호는 보기로 이어 받음 (예: 1. 질문 / 1. 베드로 / 2. 마가)
+    var qStart=/^(?:(?:문제|Q)\s*(\d{1,2})\s*[\.\):번]?|(\d{1,2})\s*(?:\.(?!\d)|번[\.\):]?))\s*(.*)$/i, blocks=[], cur=null, lastQ=0;
+    lines.forEach(function(l){ var m=l.match(qStart);
+      if(m){ var n=parseInt(m[1]||m[2],10), isOpt=false;
+        // 정답 줄이 나온 뒤이거나 "3번"처럼 쓰면 무조건 새 문제
+        if(cur && !m[1] && !cur.answered && !/^\d{1,2}\s*번/.test(l)){ if(cur.optSeq && n===cur.optSeq+1){ isOpt=true; cur.optSeq=n; } else if(n===1 && lastQ>=1){ isOpt=true; cur.optSeq=1; } }
+        if(isOpt){ cur.lines.push(n+') '+m[3]); return; }
+        cur={lines:[m[3]], optSeq:0}; blocks.push(cur); lastQ=n; return; }
+      if(cur){ cur.lines.push(l); if(/(?:^|\s|\()(?:정답|답)\s*[:：\)]?\s*\S/.test(l)) cur.answered=true; }
+      else { cur={lines:[l], optSeq:0}; blocks.push(cur); } });
+    if(blocks.length===1 && lines.length>1 && !qStart.test(lines[0])) blocks=lines.map(function(l){return {lines:[l]};});
+    var out=[], warnings=[];
+    blocks.forEach(function(b,bi){
+      var body=b.lines.join('\n'), ans='', exp='';
+      body=body.replace(/(?:^|\s|\n)(?:해설|풀이|설명)\s*[:：]\s*([^\n]+)/,function(_,x){exp=x;return '\n';});
+      body=body.replace(/(?:^|\s|\n|\()(?:정답|답)\s*[:：\)]?\s*([^\n\)]+)\)?/,function(_,x){ans=x.trim();return '\n';});
+      // 보기 찾기: 줄바꿈이든 한 줄이든 "1) 2) 3)", "①②③", "가. 나. 다.", "ㄱ. ㄴ.", "a) b)" 를 순서대로 찾아 쪼갬
+      var sp=splitOptions(body.replace(/\n/g,' ')); var opts=sp.opts; body=sp.q;
+      var q=clean(body.replace(/\(?\s*[OoＯ○]\s*[\/,]\s*[XxＸ×]\s*\)?/g,'').replace(/\(\s*\)/g,''));
+      var isOXq=/[OoＯ○]\s*[\/,]\s*[XxＸ×]/.test(body) || /\bOX\b/.test(body);
+      var a=ans.replace(/\s/g,''), no='('+(bi+1)+'번) ';
+      if(!q){ return; }
+      if(opts.length>=2 && /순서/.test(q)){
+        var items=opts.map(clean), seq=a.split(/[-,→>~\s]+/).map(markIndex).filter(function(i){return i>=0&&i<items.length;});
+        if(seq.length===items.length){ items=seq.map(function(i){return items[i];}); } else if(a) warnings.push(no+'순서 정답을 못 읽어서 적힌 순서를 정답으로 했어요');
+        out.push('순서 | '+q+' | '+items.join(' / ')+(exp?' | '+clean(exp):'')); return; }
+      if(opts.length>=2){
+        var idx=-1; if(a){ idx=markIndex(a.charAt(0)); if(idx<0||idx>=opts.length) idx=markIndex(a.replace(/[^0-9]/g,'')); 
+          if(idx<0||idx>=opts.length){ opts.forEach(function(o,i){ if(idx<0 && o.replace(/\s/g,'').indexOf(a)>=0) idx=i; }); } }
+        if(idx<0||idx>=opts.length){ idx=0; warnings.push(no+'정답 번호가 없어서 1번으로 해 뒀어요 — 고쳐 주세요'); }
+        out.push('선택 | '+q+' | '+opts.map(clean).join(' / ')+' | '+(idx+1)+(exp?' | '+clean(exp):'')); return; }
+      var oxA = /^(O|o|Ｏ|○|맞|예|네|그렇)/.test(a)?'O':(/^(X|x|Ｘ|×|틀|아니)/.test(a)?'X':'');
+      if(isOXq || (oxA && a.length<=4)){
+        if(!oxA) warnings.push(no+'O/X 정답이 없어서 O로 해 뒀어요 — 고쳐 주세요');
+        out.push('OX | '+q+' | '+(oxA||'O')+(exp?' | '+clean(exp):'')); return; }
+      if(a){ out.push('단답 | '+q+' | '+clean(ans)+(exp?' | '+clean(exp):'')); return; }
+      out.push('적용 | '+q);
+    });
+    return {text:out.join('\n'), warnings:warnings};
+  }
+
+  // 필요할 때만 외부 도구 불러오기 (사진 글자 읽기, 워드 파일)
+  var loaded={};
+  function loadScript(url){ if(loaded[url]) return loaded[url];
+    loaded[url]=new Promise(function(res,rej){ var sc=document.createElement('script'); sc.src=url; sc.onload=res; sc.onerror=function(){ delete loaded[url]; rej(new Error('도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')); }; document.head.appendChild(sc); });
+    return loaded[url]; }
+  function lastSundayOf(ym){ var p=ym.split('-'), d=new Date(+p[0], +p[1], 0); d.setDate(d.getDate()-d.getDay()); return localISO(d); }
 
   // ---------- sound ----------
   var actx=null;
@@ -189,6 +303,44 @@
   function ding(){ beep(880,.15); setTimeout(function(){beep(1320,.3);},140); }
   function fanfare(){ [523,659,784,1046].forEach(function(f,i){ setTimeout(function(){beep(f,.25,'triangle');},i*150); }); }
 
+  // ---- 뽑기 효과음: 두구두구 → 짠! + 와~ 환호성 + 박수 ----
+  function ctx(){ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); return actx; }
+  function noiseBuf(sec){ var c=ctx(), b=c.createBuffer(1,c.sampleRate*sec,c.sampleRate), d=b.getChannelData(0); for(var i=0;i<d.length;i++) d[i]=Math.random()*2-1; return b; }
+  function noiseHit(t,dur,freq,gain){ var c=ctx(), s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain();
+    s.buffer=noiseBuf(dur); f.type='bandpass'; f.frequency.value=freq; f.Q.value=1.2;
+    g.gain.setValueAtTime(gain,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); s.stop(t+dur); }
+  function drumroll(sec){ try{ var c=ctx(), t0=c.currentTime, n=Math.floor(sec*18);
+    for(var i=0;i<n;i++){ noiseHit(t0+i/18, .07, 180+Math.random()*60, .25+.5*i/n); } }catch(e){} }
+  function cheer(){
+    // 사용자가 저장소에 cheer.mp3 를 올려두면 그 소리를 우선 사용
+    var a=new Audio('cheer.mp3'); a.volume=.9;
+    a.play().catch(function(){ synthCheer(); });
+    fanfare();
+  }
+  function synthCheer(){ try{ var c=ctx(), t0=c.currentTime;
+    // 와~ (군중 소리: 걸러낸 잡음 + 떨림)
+    var s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain(), lfo=c.createOscillator(), lg=c.createGain();
+    s.buffer=noiseBuf(2.6); f.type='bandpass'; f.frequency.setValueAtTime(700,t0); f.frequency.linearRampToValueAtTime(1300,t0+.6); f.Q.value=.8;
+    g.gain.setValueAtTime(.001,t0); g.gain.exponentialRampToValueAtTime(.35,t0+.25); g.gain.setValueAtTime(.35,t0+1.4); g.gain.exponentialRampToValueAtTime(.001,t0+2.6);
+    lfo.frequency.value=7; lg.gain.value=.08; lfo.connect(lg); lg.connect(g.gain);
+    s.connect(f); f.connect(g); g.connect(c.destination); s.start(t0); lfo.start(t0); s.stop(t0+2.6); lfo.stop(t0+2.6);
+    // "우와~" 목소리 느낌 (위로 올라가는 소리 여러 겹)
+    [300,360,420,480].forEach(function(base,k){ var o=c.createOscillator(), og=c.createGain(), of=c.createBiquadFilter();
+      o.type='sawtooth'; o.frequency.setValueAtTime(base,t0+.05*k); o.frequency.exponentialRampToValueAtTime(base*1.9,t0+.5+.05*k); o.frequency.exponentialRampToValueAtTime(base*1.6,t0+1.3);
+      of.type='lowpass'; of.frequency.value=1600; og.gain.setValueAtTime(.001,t0); og.gain.exponentialRampToValueAtTime(.05,t0+.2); og.gain.exponentialRampToValueAtTime(.001,t0+1.4);
+      o.connect(of); of.connect(og); og.connect(c.destination); o.start(t0+.05*k); o.stop(t0+1.5); });
+    // 짝짝짝 박수
+    for(var i=0;i<34;i++){ noiseHit(t0+.2+Math.random()*2, .05, 1800+Math.random()*1500, .18+Math.random()*.2); }
+  }catch(e){} }
+  // ---- 꽃가루 ----
+  function confetti(){ var colors=['#c9a24b','#d9534f','#3b6fd6','#2f9e5f','#f2c94c','#ff7eb6'];
+    for(var i=0;i<90;i++){ var p=document.createElement('div'); p.className='confetti';
+      p.style.left=(Math.random()*100)+'vw'; p.style.background=colors[i%colors.length];
+      p.style.animationDuration=(1.8+Math.random()*1.6)+'s'; p.style.animationDelay=(Math.random()*.4)+'s';
+      p.style.transform='rotate('+(Math.random()*360)+'deg)'; document.body.appendChild(p);
+      setTimeout((function(el){return function(){el.remove();};})(p),4200); } }
+
   // ---------- state ----------
   var S = {
     view:'home', admin:false,
@@ -196,10 +348,13 @@
     weekId:null, questions:[], present:{},
     qi:0, revealed:false, order:null, correct:{}, spoke:{}, override:{},
     timer:0, timerId:null,
-    allChecks:null, draws:[], drawStudent:null, drawBoard:null, saved:false
+    allChecks:null, draws:[], drawStudent:null, saved:false,
+    mode:'week', reviewMonth:null, reviewPer:2, reviewQuiz:null, reviewSunday:null, ed:null
   };
+  var MONTH_ITEM_ID='sermon_quiz_month';   // 월말 종합퀴즈를 달란트 앱에 반영할 때 쓰는 항목
 
-  function quiz(){ return S.quizzes[S.weekId]; }
+  function quiz(){ return S.mode==='review'?S.reviewQuiz:S.quizzes[S.weekId]; }
+  function resultKey(){ return S.mode==='review'?'review-'+S.reviewMonth:sundayOf(S.weekId); }
   function presentIds(){ return S.students.filter(function(s){return S.present[s.id];}).map(function(s){return s.id;}); }
   function scoredCount(){ return S.questions.filter(function(q){return q.type!=='apply';}).length; }
   function goalTarget(){ return Math.max(1, Math.ceil(presentIds().length*scoredCount()*0.6)); }
@@ -208,10 +363,9 @@
   function goalSuccess(){ return correctTotal()>=goalTarget(); }
   function pointsOf(id){
     if(S.override[id]!=null) return S.override[id];
-    var p=1;                                                    // 참여
-    if(correctOf(id)>=Math.ceil(scoredCount()/2) || goalSuccess()) p++; // 절반 이상 정답 (공동목표 성공 시 모두 인정)
-    if(S.spoke[id]) p++;                                         // 적용 질문 발표
-    return Math.min(WEEKLY_CAP,p);
+    var p=correctOf(id)+(S.spoke[id]?1:0);                       // 맞힌 문제 1점씩 + 발표 1점
+    if(goalSuccess()) p=Math.max(p, S.settings.threshold);       // 반 목표 성공 → 모두 뽑기 기준점수 보장
+    return Math.min(maxPts(),p);
   }
 
   // ---------- data ----------
@@ -231,31 +385,63 @@
   }
 
   function selectWeek(weekId){
-    S.weekId=weekId; S.questions=parseQuestions(quiz().text); S.present={};
-    return db.collection('talent_attendance').doc(weekId).get().then(function(d){
-      var att=d.exists?d.data():{};
+    S.mode='week'; S.weekId=weekId; S.questions=parseQuestions(quiz().text); S.present={}; S.weekTalent={};
+    return Promise.all([db.collection('talent_attendance').doc(weekId).get(), db.collection('talent_checks').doc(sundayOf(weekId)).get()]).then(function(res){
+      var d=res[0], att=d.exists?d.data():{};
+      S.weekTalent=sumTalent(res[1].exists?res[1].data():{});
       S.students.forEach(function(s){ var r=att[s.id]; var st=(r&&typeof r==='object')?r.status:r; if(st==='ontime'||st==='late') S.present[s.id]=true; });
       S.view='home'; render();
     });
   }
 
-  // 뽑기용 점수는 퀴즈 전용 기록(talent_quiz_results)만 사용 — 달란트 앱 반영 여부와 무관
+  // 달란트 앱 체크(요송·말씀·율동·모범어린이 등) 한 주치 합계 — 출석과 말씀퀴즈 반영분은 제외(중복 방지)
+  function sumTalent(doc){ var out={};
+    Object.keys(doc||{}).forEach(function(sid){ var rec=doc[sid]; if(!rec||typeof rec!=='object') return;
+      Object.keys(rec).forEach(function(item){ if(item===ITEM_ID||item===MONTH_ITEM_ID) return; out[sid]=(out[sid]||0)+(Number(rec[item])||0); }); });
+    return out; }
+  // 뽑기 점수 = 말씀퀴즈 점수(talent_quiz_results) + 그 주 달란트 획득(talent_checks)
   function loadDrawData(){
-    return Promise.all([db.collection('talent_quiz_results').get(), db.collection('talent_quiz_draws').get()]).then(function(r){
+    return Promise.all([db.collection('talent_quiz_results').get(), db.collection('talent_quiz_draws').get(),
+                        db.collection('talent_quiz_board').doc('current').get(), db.collection('talent_checks').get()]).then(function(r){
       S.allChecks={}; r[0].forEach(function(d){ S.allChecks[d.id]=(d.data().scores)||{}; });
+      S.talentByWeek={}; r[3].forEach(function(d){ var wk=sundayOf(d.id), t=sumTalent(d.data());   // 토요일 행사 등은 그 주로 묶음
+        S.talentByWeek[wk]=S.talentByWeek[wk]||{}; Object.keys(t).forEach(function(sid){ S.talentByWeek[wk][sid]=(S.talentByWeek[wk][sid]||0)+t[sid]; }); });
       S.draws=r[1].docs.map(function(d){return Object.assign({id:d.id},d.data());});
+      if(r[2].exists){ S.board=r[2].data(); return; }
+      return newBoard();                                   // 처음이면 판을 하나 만든다
     });
   }
-  function earnedOf(id){ var n=0; Object.keys(S.allChecks||{}).forEach(function(wk){ n+=S.allChecks[wk][id]||0; }); return n; }
+  // "사탕 2개 x3" → {name:'사탕 2개', n:3}
+  function prizeList(){ return (S.settings.prizes||[]).map(function(x){ var m=String(x).match(/^(.*?)\s*[x×X]\s*(\d+)\s*$/);
+    return m?{name:m[1].trim(), n:parseInt(m[2],10)}:{name:String(x).trim(), n:1}; }).filter(function(p){return p.name&&p.n>0;}); }
+  // 상품 개수대로 카드 12장을 만들고 한 번 섞어서 고정 (판이 다 열릴 때까지 위치 그대로)
+  function newBoard(){
+    var cards=[]; prizeList().forEach(function(p){ for(var i=0;i<p.n;i++) cards.push(p.name); });
+    var filler=cards.length?cards[cards.length-1]:'칭찬 도장';
+    while(cards.length<12) cards.push(filler); cards=shuffle(cards.slice(0,12));
+    S.board={createdAt:new Date().toISOString(), cards:cards.map(function(p){ return {prize:p, by:null}; })};
+    return db.collection('talent_quiz_board').doc('current').set(S.board);
+  }
+  function remainingPrizes(){ var m={}, order=[];
+    (S.board?S.board.cards:[]).forEach(function(c){ if(!m[c.prize]){m[c.prize]=0; order.push(c.prize);} if(!c.by) m[c.prize]++; });
+    return order.map(function(k){ return {name:k, left:m[k]}; }); }
+  // 말씀퀴즈를 진행한 주만 집계 (퀴즈 시작 전의 지난 달란트 기록으로 뽑기권이 몰리지 않게)
+  function comboOf(wk,id){ var q=((S.allChecks||{})[wk]||{})[id]||0, t=((S.talentByWeek||{})[wk]||{})[id]||0; return q+t; }
+  function weekScore(id){ var wk=sundayOf(S.weekId); return S.allChecks&&S.allChecks[wk]?comboOf(wk,id):0; }
   // 결과 화면에 들어오거나 점수를 조정할 때 자동 저장 (같은 주는 덮어쓰기 → 다시 해도 중복 안 됨)
   function saveResult(){
-    var wk=sundayOf(S.weekId), scores={};
+    var key=resultKey(), scores={};
     presentIds().forEach(function(id){ scores[id]=pointsOf(id); });
     S.allChecks=null;
-    return db.collection('talent_quiz_results').doc(wk).set({scores:scores, updatedAt:new Date().toISOString()},{merge:true})
+    var doc={scores:scores, updatedAt:new Date().toISOString()}; if(S.mode==='review'){ doc.type='review'; doc.sunday=S.reviewSunday; }
+    return db.collection('talent_quiz_results').doc(key).set(doc,{merge:true})
       .catch(function(e){ alert('퀴즈 기록 저장 실패: '+e.message); });
   }
-  function ticketsOf(id){ var used=S.draws.filter(function(d){return d.studentId===id;}).length; return Math.max(0,Math.floor(earnedOf(id)/S.settings.threshold)-used); }
+  // 한 주에 기준점수 이상이면 그 주 뽑기 1번 (주당 최대 1번 → 과열 방지)
+  // 월말 종합퀴즈('review-YYYY-MM')는 퀴즈 점수만으로 따로 1번 더 (달란트 합산 없음)
+  function ticketsOf(id){ var th=S.settings.threshold, earned=0;
+    Object.keys(S.allChecks||{}).forEach(function(wk){ if(comboOf(wk,id)>=th) earned++; });
+    var used=S.draws.filter(function(d){return d.studentId===id;}).length; return Math.max(0,earned-used); }
 
   function askAdmin(){ if(S.admin) return true; var p=prompt('관리자 비밀번호'); if(p===ADMIN_PASSWORD){S.admin=true; return true;} if(p!==null) alert('비밀번호가 틀렸어요'); return false; }
 
@@ -271,12 +457,16 @@
       '<button class="small-btn" onclick="Q.back()">← 달란트 앱</button></div></div>';
   }
 
+  function navTabs(active){
+    var t=[['home','▶ 이번 주 퀴즈'],['review','📅 월말 종합퀴즈'],['edit','📝 문제 넣기'],['draw','🎁 뽑기판']];
+    return '<div class="navtabs">'+t.map(function(x){ return '<button class="navtab '+(active===x[0]?'on':'')+'" onclick="Q.nav(\''+x[0]+'\')">'+x[1]+'</button>'; }).join('')+'</div>'; }
+
   function vHome(){
     var qz=quiz(); var keys=Object.keys(S.quizzes).sort().reverse();
     var weekSel='<select class="small-btn" onchange="Q.week(this.value)">'+keys.map(function(k){return '<option value="'+k+'" '+(k===S.weekId?'selected':'')+'>'+weekLabel(k)+' · '+esc(S.quizzes[k].title)+'</option>';}).join('')+'</select>';
     var chips=S.students.map(function(s){ return '<button class="chip '+(S.present[s.id]?'on':'')+'" onclick="Q.togglePresent(\''+s.id+'\')">'+esc(s.name)+'</button>'; }).join('');
     var n=presentIds().length;
-    return topBar(weekSel+'<button class="small-btn" onclick="Q.edit()">✏️ 문제 편집</button>')+
+    return topBar(weekSel)+navTabs('home')+
       '<div class="center">'+
       '<div class="sub">'+weekLabel(S.weekId)+' · '+esc(qz.verse||'')+'</div>'+
       '<h1 class="title">'+esc(qz.title)+'</h1>'+
@@ -295,7 +485,7 @@
 
   function vQuestion(){
     var q=S.questions[S.qi], total=S.questions.length, R=S.revealed, body='';
-    var typeName={ox:'O / X',choice:'골라요',order:'순서 맞추기',apply:'생각 나누기'}[q.type];
+    var typeName={ox:'O / X',choice:'골라요',order:'순서 맞추기',apply:'생각 나누기',short:'맞혀 봐요'}[q.type];
     if(q.type==='ox'){
       body='<div class="ox">'+['O','X'].map(function(v){ var cls=R?(q.answer===v?'right':'dim'):'';
         return '<div class="oxbtn '+cls+'" style="background:'+(v==='O'?'var(--blue)':'var(--red)')+'">'+v+'</div>'; }).join('')+'</div>';
@@ -308,6 +498,8 @@
       var list=R? q.items.map(function(it,i){ return '<div class="order-item"><b>'+(i+1)+'</b>'+esc(it)+' <span style="margin-left:auto;color:var(--gray)">('+letters[S.order.indexOf(i)]+')</span></div>'; })
                : S.order.map(function(idx,i){ return '<div class="order-item"><b>'+letters[i]+'</b>'+esc(q.items[idx])+'</div>'; });
       body='<div class="order-list">'+list.join('')+'</div>'+(R?'':'<div class="tap-label">손가락이나 말로 순서를 말해요! (예: B → A → D → C)</div>');
+    } else if(q.type==='short'){
+      body=R?'<div class="answer-box">'+esc(q.answer)+'</div>':'<div class="tap-label" style="font-size:clamp(18px,2vw,34px)">아는 친구는 손 들고 말해 봐요! ✋</div>';
     } else {
       body='<div class="tap-label" style="font-size:clamp(18px,2vw,34px)">정답은 없어요. 생각을 자유롭게 말해 봐요! 🙌</div>';
     }
@@ -331,73 +523,128 @@
     }
     var timer=(q.type==='apply'||R)?'':'<div class="timer" id="timer">'+S.timer+'</div>';
     return topBar('<button class="small-btn" onclick="Q.home()">⌂ 처음으로</button>')+
-      '<div class="qbar"><span class="badge">'+(S.qi+1)+' / '+total+'</span><span class="badge" style="background:var(--gold);color:var(--navy-dark)">'+typeName+'</span>'+goalBar()+timer+'</div>'+
+      '<div class="qbar"><span class="badge">'+(S.qi+1)+' / '+total+'</span><span class="badge" style="background:var(--gold);color:var(--navy-dark)">'+typeName+'</span>'+(q.week?'<span class="wk-tag">'+esc(q.week)+'</span>':'')+goalBar()+timer+'</div>'+
       '<div class="center"><div class="question">'+esc(q.q)+'</div>'+body+after+'</div>';
   }
 
   function nameOf(id){ for(var i=0;i<S.students.length;i++) if(S.students[i].id===id) return S.students[i].name; return '?'; }
 
   function vResult(){
-    var ok=goalSuccess(), ids=presentIds(), half=Math.ceil(scoredCount()/2);
+    var ok=goalSuccess(), ids=presentIds(), th=S.settings.threshold;
     var rows=ids.map(function(id){
-      var gotHalf=correctOf(id)>=half||ok;
-      return '<div class="res-row"><div style="font-weight:800">'+esc(nameOf(id))+'</div><div>✔</div><div>'+(gotHalf?'✔':'–')+'</div><div>'+(S.spoke[id]?'✔':'–')+'</div>'+
-        '<div class="pts" style="cursor:pointer" title="눌러서 조정" onclick="Q.cycle(\''+id+'\')">'+pointsOf(id)+'점'+(S.override[id]!=null?' ✎':'')+'</div></div>';
+      var pts=pointsOf(id), tal=S.mode==='review'?0:(S.weekTalent[id]||0), tot=pts+tal;
+      return '<div class="res-row"><div style="font-weight:800">'+esc(nameOf(id))+'</div><div>'+correctOf(id)+' / '+scoredCount()+'</div><div>'+(S.spoke[id]?'✔':'–')+'</div>'+
+        '<div class="pts" style="cursor:pointer" title="눌러서 조정" onclick="Q.cycle(\''+id+'\')">'+pts+(S.override[id]!=null?' ✎':'')+'</div>'+
+        '<div>'+(tal?'+'+tal:'–')+'</div><div class="pts">'+tot+'점</div>'+
+        '<div>'+(tot>=th?'🎟️':'–')+'</div></div>';
     }).join('');
     return topBar('<button class="small-btn" onclick="Q.home()">⌂ 처음으로</button>')+
       '<div class="center">'+
       '<div class="celebrate">'+(ok?'🎉 우리 반 목표 성공! 🎉':'다음 주엔 꼭 성공해요! 💪')+'</div>'+
-      '<div class="sub" style="margin-bottom:2vh">정답 '+correctTotal()+' / 목표 '+goalTarget()+(ok?' · 모두 "정답" 점수 인정!':'')+'</div>'+
-      '<div class="res-table"><div class="res-row head"><div>이름</div><div>참여</div><div>정답</div><div>발표</div><div>점수(최대 '+WEEKLY_CAP+')</div></div>'+rows+'</div>'+
+      '<div class="sub" style="margin-bottom:2vh">정답 '+correctTotal()+' / 목표 '+goalTarget()+(ok?' · 모두 '+th+'점(뽑기 1번) 보장!':'')+'</div>'+
+      '<div class="res-table"><div class="res-row head"><div>이름</div><div>맞힌 문제</div><div>발표</div><div>퀴즈(만점 '+maxPts()+')</div><div>달란트<br><small>요송·율동 등</small></div><div>합계</div><div>뽑기('+th+'점↑)</div></div>'+rows+'</div>'+
       '<div class="onepoint" style="margin-top:3vh">📣 다 함께! "'+esc((quiz().onePoint||'').replace(/!$/,''))+'!"</div>'+
       '<div class="row"><button class="big-btn gold" onclick="Q.save()" '+(S.saved?'disabled style="opacity:.5"':'')+'>'+(S.saved?'✔ 달란트 반영 완료':'💾 달란트 앱에 반영')+'</button>'+
       '<button class="big-btn ghost" onclick="Q.openDraw()">🎁 뽑기판</button></div>'+
-      '<p class="msg" style="margin-top:1.5vh">✔ 퀴즈 점수는 자동 저장돼서 바로 뽑기할 수 있어요 · 달란트 앱 반영은 필요할 때만 눌러 주세요</p>'+
+      '<p class="msg" style="margin-top:1.5vh">✔ 퀴즈 점수는 자동 저장돼요 · 그 주 달란트(요송·율동 등)와 합쳐 '+th+'점 이상이면 뽑기 1번<br>달란트 체크를 퀴즈 뒤에 해도 뽑기판에서 자동으로 합쳐져요</p>'+
       '</div>';
   }
 
   function vDraw(){
     if(!S.allChecks) return topBar()+'<div class="center"><p class="msg">불러오는 중...</p></div>';
     var th=S.settings.threshold;
-    var chips=S.students.map(function(s){ var t=ticketsOf(s.id), e=earnedOf(s.id);
+    var chips=S.students.map(function(s){ var t=ticketsOf(s.id), e=weekScore(s.id);
       return '<button class="chip '+(S.drawStudent===s.id?'on':(t?'ok':''))+'" '+(t?'onclick="Q.pickDrawer(\''+s.id+'\')"':'disabled')+'>'+esc(s.name)+
-        ' <small>'+(t?'🎟️×'+t:(e%th)+'/'+th)+'</small></button>'; }).join('');
-    var board='';
-    if(S.drawStudent){
-      board='<div class="tap-label" style="font-size:clamp(18px,2vw,32px)">'+esc(nameOf(S.drawStudent))+', 카드 한 장을 골라요! 🃏</div><div class="board">'+
-        S.drawBoard.cards.map(function(p,i){ var flipped=S.drawBoard.picked===i;
-          return '<button class="card '+(flipped?'flip':'')+(S.drawBoard.picked!=null&&!flipped?' used':'')+'" onclick="Q.flip('+i+')"><div class="card-inner"><div class="face front">?</div><div class="face back">'+esc(p)+'</div></div></button>'; }).join('')+'</div>';
-      if(S.drawBoard.picked!=null) board+='<div class="row"><button class="big-btn gold" onclick="Q.drawDone()">완료</button></div>';
-    } else {
-      board='<p class="msg" style="margin-top:3vh">말씀퀴즈 점수 '+th+'점마다 뽑기 1번! 🎟️가 있는 친구를 눌러 주세요.<br>꽝은 없어요 😊</p>';
-    }
-    return topBar('<button class="small-btn" onclick="Q.home()">⌂ 처음으로</button>')+
-      '<div class="center"><h1 class="title" style="font-size:clamp(26px,3vw,54px)">🎁 말씀퀴즈 뽑기판</h1><div class="chips">'+chips+'</div>'+board+'</div>';
+        ' <small>'+(t?'🎟️×'+t:e+'/'+th)+'</small></button>'; }).join('');
+    var L=cardLabels(), cards=S.board?S.board.cards:[], leftCount=cards.filter(function(c){return !c.by;}).length;
+    var guide = S.justPicked!=null ? '🎉 '+esc(nameOf(cards[S.justPicked].by))+' → '+esc(cards[S.justPicked].prize)+'!'
+              : S.drawStudent ? esc(nameOf(S.drawStudent))+', 카드 한 장을 골라요! 🃏'
+              : '말씀퀴즈 + 그 주 달란트가 '+th+'점 이상이면 뽑기 1번! 🎟️가 있는 친구를 먼저 눌러 주세요';
+    var board='<div class="tap-label" style="font-size:clamp(18px,2vw,32px)">'+guide+'</div><div class="board">'+
+      cards.map(function(c,i){ var opened=!!c.by, fresh=(S.justPicked===i);
+        return '<button class="card '+(opened?'flip':'')+(opened&&!fresh?' opened':'')+'" onclick="Q.flip('+i+')" '+(opened?'disabled':'')+'>'+
+          '<div class="card-inner"><div class="face front"><span class="cnum">'+(i+1)+'</span><span class="cemo">'+esc(L[i][0])+'</span><span class="cword">'+esc(L[i][1])+'</span></div>'+
+          '<div class="face back"><div>'+esc(c.prize)+(opened?'<div class="cby">'+esc(nameOf(c.by))+'</div>':'')+'</div></div></div></button>'; }).join('')+'</div>';
+    if(S.justPicked!=null) board+='<div class="row"><button class="big-btn gold" onclick="Q.drawDone()">완료</button></div>';
+    board+='<div class="left-box">🎁 남은 상품 ('+leftCount+'/'+cards.length+'장) : '+remainingPrizes().map(function(p){
+      return '<span class="'+(p.left?'':'gone')+'">'+esc(p.name)+' '+p.left+'</span>'; }).join(' · ')+'</div>';
+    if(!leftCount) board+='<p class="msg">판이 다 열렸어요! 선생님이 🔄 새 판 만들기를 눌러 주세요.</p>';
+    return topBar()+navTabs('draw')+
+      '<div class="center"><h1 class="title" style="font-size:clamp(26px,3vw,54px)">🎁 말씀퀴즈 뽑기판</h1>'+
+      '<div style="margin:-.5vh 0 1.5vh;display:flex;gap:8px;justify-content:center"><button class="small-btn" onclick="Q.edit(true)">⚙️ 상품·기준 수정</button><button class="small-btn" onclick="Q.resetBoard()">🔄 새 판 만들기</button></div><div class="chips">'+chips+'</div>'+board+'</div>';
+  }
+
+  function quizMonths(){ var m={}; Object.keys(S.quizzes).forEach(function(k){ m[k.slice(0,7)]=true; }); return Object.keys(m).sort().reverse(); }
+  function monthWeeks(ym){ return Object.keys(S.quizzes).filter(function(k){return k.slice(0,7)===ym;}).sort(); }
+  function buildReview(ym, per){
+    var qs=[];
+    monthWeeks(ym).forEach(function(k){
+      var pool=shuffle(parseQuestions(S.quizzes[k].text).filter(function(q){return q.type!=='apply';})).slice(0,per);
+      pool.forEach(function(q){ q.week=weekLabel(k)+' · '+S.quizzes[k].title; qs.push(q); });
+    });
+    if(qs.length) qs.push({type:'apply', q:'이번 달 말씀 중에 가장 기억에 남는 이야기는 무엇인가요?', week:'이번 달 전체'});
+    return qs;
+  }
+
+  function vReview(){
+    var months=quizMonths(), ym=S.reviewMonth, weeks=monthWeeks(ym), m=parseInt(ym.slice(5),10);
+    var total=weeks.reduce(function(n,k){ return n+Math.min(S.reviewPer, parseQuestions(S.quizzes[k].text).filter(function(q){return q.type!=='apply';}).length); },0);
+    var chips=S.students.map(function(s){ return '<button class="chip '+(S.present[s.id]?'on':'')+'" onclick="Q.togglePresent(\''+s.id+'\')">'+esc(s.name)+'</button>'; }).join('');
+    var n=presentIds().length;
+    return topBar('<select class="small-btn" onchange="Q.reviewMonth(this.value)">'+months.map(function(x){ return '<option value="'+x+'" '+(x===ym?'selected':'')+'>'+parseInt(x.slice(5),10)+'월 ('+x.slice(0,4)+')</option>'; }).join('')+'</select>')+
+      navTabs('review')+
+      '<div class="center">'+
+      '<div class="sub">한 달 동안 배운 말씀을 다시 기억해요!</div>'+
+      '<h1 class="title">📅 '+m+'월 말씀 종합퀴즈</h1>'+
+      '<div class="chips" style="margin-bottom:2vh">'+(weeks.length?weeks.map(function(k){ return '<span class="wk-tag">'+weekLabel(k)+' · '+esc(S.quizzes[k].title)+'</span>'; }).join(''):'<span class="msg">이 달에 저장된 퀴즈가 없어요</span>')+'</div>'+
+      '<div class="tap-label">주마다 문제 수 &nbsp;<select class="small-btn" onchange="Q.reviewPer(this.value)">'+[1,2,3].map(function(x){ return '<option value="'+x+'" '+(x===S.reviewPer?'selected':'')+'>'+x+'개씩</option>'; }).join('')+'</select>'+
+      ' &nbsp;→ 총 '+total+'문제 + 생각 나누기 1개</div>'+
+      '<div class="tap-label">오늘 온 친구를 눌러 주세요 ('+n+'명)</div><div class="chips">'+chips+'</div>'+
+      '<div class="row"><button class="big-btn gold" onclick="Q.startReview()" '+(n&&total?'':'disabled style="opacity:.4"')+'>▶ 종합퀴즈 시작</button></div>'+
+      '<p class="msg" style="margin-top:1.5vh">문제는 그 달 주간 퀴즈에서 무작위로 골라요 · 3점 이상이면 주간 퀴즈와 별도로 뽑기 1번 더!</p>'+
+      '</div>';
   }
 
   function vEdit(){
-    var qz=quiz();
-    return topBar('<button class="small-btn" onclick="Q.home()">⌂ 처음으로</button>')+
-      '<div class="panel"><b>📖 문제 편집</b>'+
-      '<label>주일 날짜</label><input id="eDate" type="date" value="'+S.weekId+'">'+
-      '<label>설교 제목</label><input id="eTitle" value="'+esc(qz.title)+'">'+
-      '<label>본문</label><input id="eVerse" value="'+esc(qz.verse||'')+'">'+
-      '<label>원 포인트</label><input id="eOne" value="'+esc(qz.onePoint||'')+'">'+
-      '<label>문제 (한 줄에 한 문제)</label><textarea id="eText">'+esc(qz.text)+'</textarea>'+
-      '<div class="hint">형식 (칸은 | 로 나눠요, 보기는 / 로 나눠요)\nOX | 질문 | O 또는 X | 해설\n선택 | 질문 | 보기1 / 보기2 / 보기3 | 정답번호 | 해설\n순서 | 질문 | 첫번째 / 두번째 / 세번째 (정답 순서대로 쓰면 화면에선 섞여요)\n적용 | 질문 (정답 없음, 발표하면 점수)</div>'+
-      '<div class="row" style="justify-content:flex-start"><button class="big-btn" style="font-size:16px" onclick="Q.loadSermon()">📖 말씀 탭 내용 보기</button>'+
-      '<button class="big-btn gold" style="font-size:16px" onclick="Q.saveQuiz()">💾 저장</button></div>'+
+    var e=S.ed;
+    return topBar()+navTabs('edit')+
+      '<div class="panel"><b>📝 문제 넣기</b>'+
+      '<label>주일 날짜</label><input id="eDate" type="date" value="'+e.date+'" onchange="Q.editDate(this.value)">'+
+      '<div class="hint" style="margin-top:4px">'+(S.quizzes[sundayOf(e.date)]?'✔ 이 주일에 저장된 퀴즈를 불러왔어요 (고쳐서 다시 저장할 수 있어요)':'새 퀴즈예요 · 말씀 탭에 그날 설교가 있으면 제목·본문·원 포인트를 자동으로 채워요')+'</div>'+
+      '<label>설교 제목</label><input id="eTitle" value="'+esc(e.title)+'">'+
+      '<label>본문</label><input id="eVerse" value="'+esc(e.verse)+'">'+
+      '<label>원 포인트</label><input id="eOne" value="'+esc(e.onePoint)+'">'+
+
+      '<label style="margin-top:16px;font-weight:700;color:var(--navy)">① 문제 가져오기 — 사진 · 파일 · 붙여넣기</label>'+
+      '<div class="in-btns">'+
+        '<label class="fbtn">📷 사진으로<input type="file" accept="image/*" onchange="Q.pickFile(this)"></label>'+
+        '<label class="fbtn">📄 파일로 (.txt .docx)<input type="file" accept=".txt,.docx" onchange="Q.pickFile(this)"></label>'+
+        '<button class="small-btn" onclick="Q.loadSermon()">📖 말씀 탭 설교 보기</button>'+
+      '</div>'+
+      '<div class="status" id="eStatus"></div>'+
+      '<textarea id="eRaw" style="min-height:120px" placeholder="여기에 문제를 그냥 붙여넣어도 돼요. 예)\n1. 헤롯 왕은 하나님께 영광을 돌렸다 (O/X)  정답: X\n2. 생명을 주시는 분은? ① 헤롯 ② 하나님 ③ 나  정답: ②\n3. 헤롯이 연설한 도시는?  정답: 가이사랴\n4. 이번 주에 어떻게 영광을 돌릴까요?"></textarea>'+
+      '<div class="in-btns"><button class="big-btn" style="font-size:15px;padding:10px 16px" onclick="Q.convert()">🔄 퀴즈 문제로 바꾸기</button></div>'+
       '<div id="sermonBox" class="hint" style="display:none;max-height:260px;overflow:auto"></div>'+
+
+      '<label style="margin-top:16px;font-weight:700;color:var(--navy)">② 확인하고 고치기 (한 줄에 한 문제)</label>'+
+      '<textarea id="eText" oninput="Q.preview()">'+esc(e.text)+'</textarea>'+
+      '<div class="hint">형식 (칸은 | 로, 보기는 / 로 나눠요)\nOX | 질문 | O 또는 X | 해설\n선택 | 질문 | 보기1 / 보기2 / 보기3 | 정답번호 | 해설\n순서 | 질문 | 첫째 / 둘째 / 셋째 (정답 순서대로 · 화면에선 섞여요)\n단답 | 질문 | 정답 | 해설\n적용 | 질문 (정답 없음 · 발표하면 점수)</div>'+
+      '<div id="ePreview"></div>'+
+      '<div class="row" style="justify-content:flex-start"><button class="big-btn gold" style="font-size:16px" onclick="Q.saveQuiz()">💾 ③ 저장</button></div>'+
       '</div>'+
       '<div class="panel"><b>🎁 뽑기 설정</b>'+
-      '<label>뽑기 1번에 필요한 점수</label><input id="sTh" type="number" min="1" value="'+S.settings.threshold+'">'+
-      '<label>상품 목록 (쉼표로 구분, 꽝 없음)</label><input id="sPrizes" value="'+esc(S.settings.prizes.join(', '))+'">'+
+      '<label>뽑기 기준 점수 (한 주에 이 점수 이상이면 뽑기 1번)</label><input id="sTh" type="number" min="1" value="'+S.settings.threshold+'">'+
+      '<label>뽑기판 상품과 개수 (쉼표로 구분 · "상품 x개수" · 합계 12장 · 꽝 없음)</label><textarea id="sPrizes" style="min-height:70px" oninput="Q.countPrizes()">'+esc(S.settings.prizes.join(', '))+'</textarea>'+
+      '<div class="hint" id="prizeCount"></div>'+
+      '<label>카드 앞면 단어 12개 (쉼표로 구분 · "그림 단어" 또는 단어만 · 그 달 설교 주제에 맞게 바꿔요)</label>'+
+      '<textarea id="sCards" style="min-height:70px">'+esc(S.settings.cardWords||DEFAULT_CARD_WORDS)+'</textarea>'+
+      '<div class="hint">예) 12월 성탄: ⭐ 베들레헴별, 👶 아기예수, 🐑 목자, 🎁 황금, 👑 동방박사, 🌟 천사, 🏠 마구간, 🕯️ 촛불, 🎄 트리, 🔔 종, ❤️ 사랑, 🙏 기도</div>'+
       '<div class="row" style="justify-content:flex-start"><button class="big-btn gold" style="font-size:16px" onclick="Q.saveSettings()">💾 설정 저장</button></div>'+
       '</div>';
   }
 
   function render(){
-    var v={home:vHome,q:vQuestion,result:vResult,draw:vDraw,edit:vEdit}[S.view];
+    var v={home:vHome,q:vQuestion,result:vResult,draw:vDraw,edit:vEdit,review:vReview}[S.view];
     document.getElementById('app').innerHTML=v();
   }
 
@@ -412,7 +659,26 @@
     },
     full:function(){ var el=document.documentElement; if(!document.fullscreenElement){ (el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el); } else document.exitFullscreen(); },
     week:function(v){ selectWeek(v); },
-    home:function(){ stopTimer(); S.view='home'; render(); },
+    home:function(){ stopTimer(); S.view=(S.mode==='review')?'review':'home'; render(); },
+    nav:function(v){ stopTimer();
+      if(v==='home') return selectWeek(S.weekId);
+      if(v==='review') return Q.openReview();
+      if(v==='edit') return Q.edit();
+      if(v==='draw') return Q.openDraw(); },
+    openReview:function(ym){
+      var months=quizMonths(); S.reviewMonth=ym||S.reviewMonth||months[0]; S.reviewSunday=lastSundayOf(S.reviewMonth);
+      S.view='review'; S.present={}; render();
+      db.collection('talent_attendance').doc(S.reviewSunday).get().then(function(d){ var att=d.exists?d.data():{};
+        S.students.forEach(function(s){ var r=att[s.id]; var st=(r&&typeof r==='object')?r.status:r; if(st==='ontime'||st==='late') S.present[s.id]=true; });
+        if(S.view==='review') render(); }); },
+    reviewMonth:function(v){ Q.openReview(v); },
+    reviewPer:function(v){ S.reviewPer=parseInt(v,10)||2; render(); },
+    startReview:function(){
+      var qs=buildReview(S.reviewMonth, S.reviewPer); if(!qs.length){ alert('이 달에 저장된 퀴즈가 없어요'); return; }
+      var m=parseInt(S.reviewMonth.slice(5),10);
+      S.mode='review'; S.questions=qs; S.weekTalent={};
+      S.reviewQuiz={title:m+'월 말씀 종합퀴즈', verse:'', onePoint:'이번 달 말씀을 기억해요!'};
+      Q.start(); },
     togglePresent:function(id){ S.present[id]=!S.present[id]; render(); },
     start:function(){ S.qi=0; S.correct={}; S.spoke={}; S.override={}; S.saved=false; Q.go(); },
     go:function(){ var q=S.questions[S.qi]; S.revealed=false; S.view='q';
@@ -424,47 +690,120 @@
     toggleSpoke:function(id){ S.spoke[id]=!S.spoke[id]; render(); },
     allSpoke:function(){ presentIds().forEach(function(id){ S.spoke[id]=true; }); render(); },
     next:function(){ stopTimer(); if(S.qi<S.questions.length-1){ S.qi++; Q.go(); } else { S.view='result'; if(goalSuccess()) fanfare(); render(); saveResult(); } },
-    cycle:function(id){ var cur=pointsOf(id); S.override[id]=cur>=WEEKLY_CAP?0:cur+1; S.saved=false; render(); saveResult(); },
+    cycle:function(id){ var cur=pointsOf(id); S.override[id]=cur>=maxPts()?0:cur+1; S.saved=false; render(); saveResult(); },
     save:function(){
       if(!askAdmin()) return;
-      var ids=presentIds(), patch={};
-      ids.forEach(function(id){ patch[id]={}; patch[id][ITEM_ID]=pointsOf(id); });
-      var wk=sundayOf(S.weekId);
-      if(!confirm(weekLabel(wk)+' ('+wk+') 달란트체크의 "말씀퀴즈" 항목에\n'+ids.map(function(id){return nameOf(id)+' '+pointsOf(id)+'점';}).join(', ')+'\n으로 저장할까요?')) return;
-      db.collection('talent_items').doc(ITEM_ID).get().then(function(d){
-        if(!d.exists) return db.collection('talent_items').doc(ITEM_ID).set({name:'말씀퀴즈', linked:false, order:99, weight:1, aliases:['퀴즈']});
+      var ids=presentIds(), patch={}, rv=(S.mode==='review');
+      var itemId=rv?MONTH_ITEM_ID:ITEM_ID, itemName=rv?'말씀퀴즈(월말)':'말씀퀴즈';
+      ids.forEach(function(id){ patch[id]={}; patch[id][itemId]=pointsOf(id); });
+      var wk=rv?S.reviewSunday:sundayOf(S.weekId);
+      if(!confirm(weekLabel(wk)+' ('+wk+') 달란트체크의 "'+itemName+'" 항목에\n'+ids.map(function(id){return nameOf(id)+' '+pointsOf(id)+'점';}).join(', ')+'\n으로 저장할까요?')) return;
+      db.collection('talent_items').doc(itemId).get().then(function(d){
+        if(!d.exists) return db.collection('talent_items').doc(itemId).set({name:itemName, linked:false, order:rv?100:99, weight:1, aliases:rv?['월말퀴즈']:['퀴즈']});
       }).then(function(){ return db.collection('talent_checks').doc(wk).set(patch,{merge:true}); })
         .then(function(){ S.saved=true; alert('달란트 앱에 반영됐어요!'); render(); })
         .catch(function(e){ alert('저장 실패: '+e.message); });
     },
     openDraw:function(){
       var fromResult=(S.view==='result');
-      stopTimer(); S.view='draw'; S.drawStudent=null; S.drawBoard=null; S.allChecks=null; render();
+      stopTimer(); S.view='draw'; S.drawStudent=null; S.justPicked=null; S.allChecks=null; render();
       (fromResult?saveResult():Promise.resolve()).then(loadDrawData).then(render); },
-    pickDrawer:function(id){ S.drawStudent=id; var pr=S.settings.prizes.length?S.settings.prizes:['칭찬 도장']; var cards=[];
-      for(var i=0;i<12;i++) cards.push(pr[i%pr.length]); S.drawBoard={cards:shuffle(cards), picked:null}; render(); },
-    flip:function(i){ if(S.drawBoard.picked!=null) return; S.drawBoard.picked=i; fanfare(); render();
-      var rec={studentId:S.drawStudent, prize:S.drawBoard.cards[i], date:localISO(new Date())};
-      db.collection('talent_quiz_draws').add(rec).then(function(ref){ S.draws.push(Object.assign({id:ref.id},rec)); })
-        .catch(function(e){ alert('뽑기 기록 저장 실패: '+e.message); }); },
-    drawDone:function(){ S.drawStudent=null; S.drawBoard=null; render(); },
-    edit:function(){ if(!askAdmin()) return; S.view='edit'; render(); },
-    loadSermon:function(){ var date=document.getElementById('eDate').value; var box=document.getElementById('sermonBox');
+    pickDrawer:function(id){ if(S.rolling) return; S.drawStudent=id; S.justPicked=null; render(); },
+    flip:function(i){
+      if(S.rolling || !S.board || S.board.cards[i].by) return;
+      if(!S.drawStudent){ alert('🎟️가 있는 친구 이름을 먼저 눌러 주세요'); return; }
+      var sid=S.drawStudent, ref=db.collection('talent_quiz_board').doc('current');
+      S.rolling=true;
+      var btn=document.querySelectorAll('.board .card')[i]; if(btn) btn.classList.add('shake');
+      drumroll(1.3);                                    // 두구두구~
+      // 다른 기기에서 먼저 열었는지 확인하면서 저장
+      var save=db.runTransaction(function(tx){ return tx.get(ref).then(function(d){
+        var b=d.exists?d.data():S.board; if(b.cards[i].by) throw new Error('이미 열린 카드예요');
+        b.cards[i].by=sid; b.cards[i].at=new Date().toISOString(); tx.set(ref,b); return b; }); });
+      Promise.all([save, new Promise(function(r){ setTimeout(r,1300); })]).then(function(res){
+        S.board=res[0]; S.rolling=false; S.justPicked=i; render();
+        cheer(); confetti();                            // 짠! + 환호성 + 꽃가루
+        var rec={studentId:sid, prize:S.board.cards[i].prize, date:localISO(new Date())};
+        return db.collection('talent_quiz_draws').add(rec).then(function(r2){ S.draws.push(Object.assign({id:r2.id},rec)); render(); });
+      }).catch(function(e){ S.rolling=false; alert('뽑기 실패: '+e.message); loadDrawData().then(render); }); },
+    drawDone:function(){ S.drawStudent=null; S.justPicked=null; render(); },
+    resetBoard:function(){
+      if(!askAdmin()) return;
+      var left=S.board?S.board.cards.filter(function(c){return !c.by;}).length:0;
+      if(!confirm((left?'아직 안 열린 카드가 '+left+'장 있어요.\n':'')+'지금 상품 설정으로 새 판을 만들까요? (열린 카드 기록은 지워져요)')) return;
+      newBoard().then(function(){ S.justPicked=null; S.drawStudent=null; render(); }).catch(function(e){ alert('실패: '+e.message); }); },
+    edit:function(toSettings){ if(!askAdmin()) return;
+      if(!S.ed){ var qz=S.quizzes[S.weekId]||{}; S.ed={date:S.weekId, title:qz.title||'', verse:qz.verse||'', onePoint:qz.onePoint||'', text:qz.text||''}; }
+      S.view='edit'; render(); Q.countPrizes(); Q.preview();
+      if(toSettings===true){ var el=document.getElementById('sTh'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); } },
+    editDate:function(v){
+      var k=sundayOf(v), qz=S.quizzes[k];
+      S.ed=qz?{date:k, title:qz.title||'', verse:qz.verse||'', onePoint:qz.onePoint||'', text:qz.text||''}:{date:v, title:'', verse:'', onePoint:'', text:''};
+      render(); Q.countPrizes(); Q.preview(); if(!qz) Q.loadSermon(true); },
+    loadSermon:function(autoFill){ var date=document.getElementById('eDate').value; var box=document.getElementById('sermonBox');
       box.style.display='block'; box.textContent='불러오는 중...';
       db.collection('talent_malsseum').where('date','==',date).get().then(function(s){
-        box.textContent=s.empty?'이 날짜에 등록된 말씀이 없어요.':s.docs[0].data().content; }); },
+        if(s.empty){ box.textContent='이 날짜에 말씀 탭에 등록된 설교가 없어요.'; return; }
+        var c=s.docs[0].data().content||''; box.textContent=c;
+        // 제목·본문·원 포인트 자동 채우기 (비어 있는 칸만)
+        var first=(c.split('\n')[0]||'').trim(), title=(first.match(/\d+\s*과\s+(.+)$/)||[])[1]||'';
+        var verse=((c.match(/읽을\s*말씀\s*[:：]\s*([^\n]+)/)||[])[1]||'').trim();
+        var one=((c.match(/원\s*포인트\s*[:：]\s*([^\n]+)/)||[])[1]||'').trim();
+        if(!title && one) title=one.replace(/[!.]$/,'');
+        [['eTitle',title],['eVerse',verse],['eOne',one?one.replace(/[^!]$/,function(x){return x+'!';}):'']].forEach(function(p){ var el=document.getElementById(p[0]); if(el&&!el.value&&p[1]) el.value=p[1]; });
+      }); },
+    pickFile:function(input){
+      var f=input.files&&input.files[0]; input.value=''; if(!f) return;
+      var st=document.getElementById('eStatus'), name=f.name.toLowerCase();
+      function done(text){ document.getElementById('eRaw').value=text.trim(); st.textContent='✔ 글자를 가져왔어요. 틀린 글자가 있으면 고친 뒤 [🔄 퀴즈 문제로 바꾸기]를 눌러 주세요.'; Q.convert(); }
+      function fail(e){ st.textContent='⚠ '+(e.message||e); }
+      if(/^image\//.test(f.type)){
+        st.textContent='📷 사진 속 글자를 읽는 중... (처음 한 번은 준비하느라 30초쯤 걸려요)';
+        loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js').then(function(){
+          return Tesseract.recognize(f,'kor+eng',{logger:function(m){ if(m.status==='recognizing text') st.textContent='📷 글자 읽는 중... '+Math.round(m.progress*100)+'%'; }});
+        }).then(function(r){ done(r.data.text||''); }).catch(fail);
+      } else if(name.endsWith('.docx')){
+        st.textContent='📄 워드 파일 읽는 중...';
+        loadScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js').then(function(){
+          return new Promise(function(res,rej){ var rd=new FileReader(); rd.onload=function(e){ mammoth.extractRawText({arrayBuffer:e.target.result}).then(function(r){res(r.value);}).catch(rej); }; rd.onerror=rej; rd.readAsArrayBuffer(f); });
+        }).then(done).catch(fail);
+      } else if(name.endsWith('.txt')){
+        var rd=new FileReader(); rd.onload=function(e){ done(e.target.result); }; rd.onerror=function(){ fail('파일을 읽지 못했어요'); }; rd.readAsText(f,'utf-8');
+      } else fail('사진, .txt, .docx 파일만 돼요 (한글 hwp는 워드나 메모장으로 저장해서 올려 주세요)');
+    },
+    convert:function(){
+      var raw=document.getElementById('eRaw').value; if(!raw.trim()){ alert('가져온 내용이 없어요'); return; }
+      var r=looseToStandard(raw); if(!r.text){ alert('문제를 찾지 못했어요. 번호(1. 2. …)를 붙여 주세요'); return; }
+      var ta=document.getElementById('eText');
+      if(ta.value.trim() && !confirm('아래 칸에 이미 문제가 있어요.\n[확인] 새 문제로 바꾸기 · [취소] 뒤에 이어 붙이기')) ta.value=ta.value.trim()+'\n'+r.text;
+      else ta.value=r.text;
+      Q.preview(r.warnings); ta.scrollIntoView({behavior:'smooth',block:'center'}); },
+    preview:function(warnings){
+      var box=document.getElementById('ePreview'), ta=document.getElementById('eText'); if(!box||!ta) return;
+      var qs=parseQuestions(ta.value), tn={ox:'O/X',choice:'골라요',order:'순서',apply:'생각 나누기',short:'단답'};
+      var bad=ta.value.split('\n').filter(function(l){ return l.trim() && !parseQuestions(l).length; });
+      box.innerHTML='<div class="hint" style="margin-top:10px"><b>미리보기: '+qs.length+'문제</b>'+(bad.length?' · <span style="color:var(--red)">형식이 틀린 줄 '+bad.length+'개는 빠져요</span>':'')+'</div>'+
+        (warnings||[]).map(function(w){ return '<div class="warnline">⚠ '+esc(w)+'</div>'; }).join('')+
+        qs.map(function(q,i){ var a=q.type==='ox'?'정답 '+q.answer:q.type==='choice'?'정답 '+(q.answer+1)+'번 ('+esc(q.options[q.answer]||'?')+')':q.type==='order'?esc(q.items.join(' → ')):q.type==='short'?'정답 '+esc(q.answer):'정답 없음';
+          var opts=q.type==='choice'?'<div style="color:var(--gray)">'+q.options.map(function(o,j){return (j+1)+') '+esc(o);}).join('  ')+'</div>':'';
+          return '<div class="pv"><span class="ty">'+tn[q.type]+'</span><b>'+(i+1)+'.</b> '+esc(q.q)+opts+'<div style="color:var(--green)">→ '+a+'</div></div>'; }).join('')+
+        bad.map(function(l){ return '<div class="pv warn">⚠ 형식 확인: '+esc(l)+'</div>'; }).join(''); },
     saveQuiz:function(){
       var date=sundayOf(document.getElementById('eDate').value);
       var doc={title:document.getElementById('eTitle').value.trim(), verse:document.getElementById('eVerse').value.trim(),
         onePoint:document.getElementById('eOne').value.trim(), text:document.getElementById('eText').value};
       var n=parseQuestions(doc.text).length;
       if(!doc.title||!n){ alert('제목과 문제(형식 확인)를 입력하세요'); return; }
-      db.collection('talent_quiz').doc(date).set(doc).then(function(){ S.quizzes[date]=doc; alert(n+'문제 저장했어요'); selectWeek(date); })
+      db.collection('talent_quiz').doc(date).set(doc).then(function(){ S.quizzes[date]=doc; S.ed=null; alert(weekLabel(date)+' 퀴즈 '+n+'문제 저장했어요'); selectWeek(date); })
         .catch(function(e){ alert('저장 실패: '+e.message); });
     },
+    countPrizes:function(){ var el=document.getElementById('prizeCount'); if(!el) return;
+      var t=0; document.getElementById('sPrizes').value.split(',').forEach(function(x){ x=x.trim(); if(!x) return; var m=x.match(/[x×X]\s*(\d+)\s*$/); t+=m?parseInt(m[1],10):1; });
+      el.textContent='지금 합계: '+t+'장 '+(t===12?'✔':(t<12?'(모자란 '+(12-t)+'장은 마지막 상품으로 채워요)':'(12장이 넘어요 — 넘는 건 빠져요)'))+'\n좋은 상품은 개수를 적게(x1), 작은 상품은 많게 하면 뒤에 뽑는 친구도 기대할 수 있어요.\n※ 상품을 바꾼 뒤에는 뽑기판에서 🔄 새 판 만들기를 눌러야 적용돼요.'; },
     saveSettings:function(){
-      var s={threshold:Math.max(1,parseInt(document.getElementById('sTh').value,10)||6),
-        prizes:document.getElementById('sPrizes').value.split(',').map(function(x){return x.trim();}).filter(Boolean)};
+      var s={threshold:Math.max(1,parseInt(document.getElementById('sTh').value,10)||3),
+        prizes:document.getElementById('sPrizes').value.split(',').map(function(x){return x.trim();}).filter(Boolean),
+        cardWords:document.getElementById('sCards').value.trim()};
       db.collection('talent_quiz_settings').doc('main').set(s).then(function(){ S.settings=s; alert('저장했어요'); })
         .catch(function(e){ alert('저장 실패: '+e.message); });
     }
