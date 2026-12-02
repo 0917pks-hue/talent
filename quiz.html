@@ -239,13 +239,22 @@
     });
   }
 
+  // 뽑기용 점수는 퀴즈 전용 기록(talent_quiz_results)만 사용 — 달란트 앱 반영 여부와 무관
   function loadDrawData(){
-    return Promise.all([db.collection('talent_checks').get(), db.collection('talent_quiz_draws').get()]).then(function(r){
-      S.allChecks={}; r[0].forEach(function(d){ S.allChecks[d.id]=d.data(); });
+    return Promise.all([db.collection('talent_quiz_results').get(), db.collection('talent_quiz_draws').get()]).then(function(r){
+      S.allChecks={}; r[0].forEach(function(d){ S.allChecks[d.id]=(d.data().scores)||{}; });
       S.draws=r[1].docs.map(function(d){return Object.assign({id:d.id},d.data());});
     });
   }
-  function earnedOf(id){ var n=0; Object.keys(S.allChecks||{}).forEach(function(wk){ var rec=S.allChecks[wk][id]; if(rec&&rec[ITEM_ID]) n+=rec[ITEM_ID]; }); return n; }
+  function earnedOf(id){ var n=0; Object.keys(S.allChecks||{}).forEach(function(wk){ n+=S.allChecks[wk][id]||0; }); return n; }
+  // 결과 화면에 들어오거나 점수를 조정할 때 자동 저장 (같은 주는 덮어쓰기 → 다시 해도 중복 안 됨)
+  function saveResult(){
+    var wk=sundayOf(S.weekId), scores={};
+    presentIds().forEach(function(id){ scores[id]=pointsOf(id); });
+    S.allChecks=null;
+    return db.collection('talent_quiz_results').doc(wk).set({scores:scores, updatedAt:new Date().toISOString()},{merge:true})
+      .catch(function(e){ alert('퀴즈 기록 저장 실패: '+e.message); });
+  }
   function ticketsOf(id){ var used=S.draws.filter(function(d){return d.studentId===id;}).length; return Math.max(0,Math.floor(earnedOf(id)/S.settings.threshold)-used); }
 
   function askAdmin(){ if(S.admin) return true; var p=prompt('관리자 비밀번호'); if(p===ADMIN_PASSWORD){S.admin=true; return true;} if(p!==null) alert('비밀번호가 틀렸어요'); return false; }
@@ -342,6 +351,7 @@
       '<div class="onepoint" style="margin-top:3vh">📣 다 함께! "'+esc((quiz().onePoint||'').replace(/!$/,''))+'!"</div>'+
       '<div class="row"><button class="big-btn gold" onclick="Q.save()" '+(S.saved?'disabled style="opacity:.5"':'')+'>'+(S.saved?'✔ 달란트 반영 완료':'💾 달란트 앱에 반영')+'</button>'+
       '<button class="big-btn ghost" onclick="Q.openDraw()">🎁 뽑기판</button></div>'+
+      '<p class="msg" style="margin-top:1.5vh">✔ 퀴즈 점수는 자동 저장돼서 바로 뽑기할 수 있어요 · 달란트 앱 반영은 필요할 때만 눌러 주세요</p>'+
       '</div>';
   }
 
@@ -411,9 +421,9 @@
     toggleCorrect:function(id){ var c=S.correct[S.qi]=S.correct[S.qi]||{}; var before=goalSuccess(); c[id]=!c[id]; if(!before&&goalSuccess()) fanfare(); render(); },
     allCorrect:function(){ var c=S.correct[S.qi]=S.correct[S.qi]||{}; var before=goalSuccess(); presentIds().forEach(function(id){c[id]=true;}); if(!before&&goalSuccess()) fanfare(); render(); },
     toggleSpoke:function(id){ S.spoke[id]=!S.spoke[id]; render(); },
-    next:function(){ stopTimer(); if(S.qi<S.questions.length-1){ S.qi++; Q.go(); } else { S.view='result'; if(goalSuccess()) fanfare(); render(); } },
-    cycle:function(id){ var cur=pointsOf(id); S.override[id]=cur>=WEEKLY_CAP?0:cur+1; render(); },
-    save:function(thenDraw){
+    next:function(){ stopTimer(); if(S.qi<S.questions.length-1){ S.qi++; Q.go(); } else { S.view='result'; if(goalSuccess()) fanfare(); render(); saveResult(); } },
+    cycle:function(id){ var cur=pointsOf(id); S.override[id]=cur>=WEEKLY_CAP?0:cur+1; S.saved=false; render(); saveResult(); },
+    save:function(){
       if(!askAdmin()) return;
       var ids=presentIds(), patch={};
       ids.forEach(function(id){ patch[id]={}; patch[id][ITEM_ID]=pointsOf(id); });
@@ -422,14 +432,13 @@
       db.collection('talent_items').doc(ITEM_ID).get().then(function(d){
         if(!d.exists) return db.collection('talent_items').doc(ITEM_ID).set({name:'말씀퀴즈', linked:false, order:99, weight:1, aliases:['퀴즈']});
       }).then(function(){ return db.collection('talent_checks').doc(wk).set(patch,{merge:true}); })
-        .then(function(){ S.saved=true; S.allChecks=null; alert('달란트 앱에 반영됐어요!'); if(thenDraw===true) Q.openDraw(); else render(); })
+        .then(function(){ S.saved=true; alert('달란트 앱에 반영됐어요!'); render(); })
         .catch(function(e){ alert('저장 실패: '+e.message); });
     },
     openDraw:function(){
-      if(S.view==='result' && !S.saved){
-        if(confirm('오늘 점수가 아직 달란트 앱에 반영되지 않았어요.\n먼저 반영할까요? (반영해야 뽑기권이 생겨요)')){ Q.save(true); return; }
-      }
-      stopTimer(); S.view='draw'; S.drawStudent=null; S.drawBoard=null; render(); loadDrawData().then(render); },
+      var fromResult=(S.view==='result');
+      stopTimer(); S.view='draw'; S.drawStudent=null; S.drawBoard=null; S.allChecks=null; render();
+      (fromResult?saveResult():Promise.resolve()).then(loadDrawData).then(render); },
     pickDrawer:function(id){ S.drawStudent=id; var pr=S.settings.prizes.length?S.settings.prizes:['칭찬 도장']; var cards=[];
       for(var i=0;i<12;i++) cards.push(pr[i%pr.length]); S.drawBoard={cards:shuffle(cards), picked:null}; render(); },
     flip:function(i){ if(S.drawBoard.picked!=null) return; S.drawBoard.picked=i; fanfare(); render();
