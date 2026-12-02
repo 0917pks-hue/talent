@@ -89,6 +89,34 @@
   .panel textarea{min-height:200px;line-height:1.5;}
   .hint{font-size:12px;color:var(--gray);white-space:pre-wrap;background:var(--cream);border-radius:8px;padding:8px;margin-top:6px;}
   .msg{color:var(--gray);font-size:clamp(14px,1.4vw,22px);}
+  /* ---- 휴대폰 화면 ---- */
+  @media (max-width:700px){
+    #app{padding:10px 12px;}
+    .top{flex-direction:column;align-items:stretch;gap:8px;margin-bottom:10px;}
+    .top > div:last-child{display:flex;flex-wrap:wrap;gap:6px;}
+    .top select.small-btn{width:100%;}
+    .small-btn{padding:6px 10px;font-size:13px;}
+    .center{justify-content:flex-start;}
+    .title{font-size:24px;margin-bottom:8px;}
+    .sub{font-size:14px;margin-bottom:10px;}
+    .onepoint{font-size:16px;padding:8px 16px;margin-bottom:12px;}
+    .chips{gap:6px;}
+    .chip{font-size:15px;padding:7px 12px;}
+    .row{margin-top:14px;gap:8px;width:100%;}
+    .row .big-btn{flex:1;font-size:16px;padding:12px 8px;white-space:nowrap;}
+    .question{font-size:22px;margin:14px 0;}
+    .opts{grid-template-columns:1fr !important;gap:8px;}
+    .opt{font-size:18px;padding:12px 14px;}
+    .oxbtn{width:120px;height:120px;font-size:72px;}
+    .order-item{font-size:16px;padding:10px;}
+    .explain{font-size:15px;}
+    .res-row{font-size:14px;padding:8px 10px;}
+    .res-row.head{font-size:12px;}
+    .celebrate{font-size:24px;}
+    .board{grid-template-columns:repeat(3,1fr);gap:8px;}
+    .front{font-size:28px;} .back{font-size:13px;}
+    .panel textarea{min-height:160px;}
+  }
 </style>
 </head>
 <body>
@@ -125,7 +153,7 @@
     }
   };
   var DEFAULT_SETTINGS = {
-    threshold: 6,
+    threshold: 3,
     prizes: ["다음 주 찬양 고르기","간식 먼저 고르기","선생님 의자에 앉기","스티커 2장","사탕 2개","젤리 1개","오늘의 기도 리더","칭찬 도장 2개"]
   };
 
@@ -231,7 +259,7 @@
   function topBar(extra){
     return '<div class="top"><div class="brand">✝ 광염교회 아동부 · 말씀퀴즈</div><div style="display:flex;gap:8px;">'+(extra||'')+
       '<button class="small-btn" onclick="Q.full()">⛶ 전체화면</button>'+
-      '<button class="small-btn" onclick="location.href=\'./\'">← 달란트 앱</button></div></div>';
+      '<button class="small-btn" onclick="Q.back()">← 달란트 앱</button></div></div>';
   }
 
   function vHome(){
@@ -364,6 +392,13 @@
 
   // ---------- actions ----------
   var Q = window.Q = {
+    back:function(){
+      stopTimer();
+      // 달란트 앱에서 넘어왔으면 '뒤로 가기'로 돌아가 이미 열린 화면을 재사용 (다시 불러오지 않아 빠름)
+      var ref=document.referrer||'';
+      if(ref.indexOf(location.origin+'/talent/')===0 && ref.indexOf('quiz.html')<0 && history.length>1) history.back();
+      else location.href='./';
+    },
     full:function(){ var el=document.documentElement; if(!document.fullscreenElement){ (el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el); } else document.exitFullscreen(); },
     week:function(v){ selectWeek(v); },
     home:function(){ stopTimer(); S.view='home'; render(); },
@@ -378,7 +413,7 @@
     toggleSpoke:function(id){ S.spoke[id]=!S.spoke[id]; render(); },
     next:function(){ stopTimer(); if(S.qi<S.questions.length-1){ S.qi++; Q.go(); } else { S.view='result'; if(goalSuccess()) fanfare(); render(); } },
     cycle:function(id){ var cur=pointsOf(id); S.override[id]=cur>=WEEKLY_CAP?0:cur+1; render(); },
-    save:function(){
+    save:function(thenDraw){
       if(!askAdmin()) return;
       var ids=presentIds(), patch={};
       ids.forEach(function(id){ patch[id]={}; patch[id][ITEM_ID]=pointsOf(id); });
@@ -387,10 +422,14 @@
       db.collection('talent_items').doc(ITEM_ID).get().then(function(d){
         if(!d.exists) return db.collection('talent_items').doc(ITEM_ID).set({name:'말씀퀴즈', linked:false, order:99, weight:1, aliases:['퀴즈']});
       }).then(function(){ return db.collection('talent_checks').doc(wk).set(patch,{merge:true}); })
-        .then(function(){ S.saved=true; S.allChecks=null; alert('달란트 앱에 반영됐어요!'); render(); })
+        .then(function(){ S.saved=true; S.allChecks=null; alert('달란트 앱에 반영됐어요!'); if(thenDraw===true) Q.openDraw(); else render(); })
         .catch(function(e){ alert('저장 실패: '+e.message); });
     },
-    openDraw:function(){ stopTimer(); S.view='draw'; S.drawStudent=null; S.drawBoard=null; render(); loadDrawData().then(render); },
+    openDraw:function(){
+      if(S.view==='result' && !S.saved){
+        if(confirm('오늘 점수가 아직 달란트 앱에 반영되지 않았어요.\n먼저 반영할까요? (반영해야 뽑기권이 생겨요)')){ Q.save(true); return; }
+      }
+      stopTimer(); S.view='draw'; S.drawStudent=null; S.drawBoard=null; render(); loadDrawData().then(render); },
     pickDrawer:function(id){ S.drawStudent=id; var pr=S.settings.prizes.length?S.settings.prizes:['칭찬 도장']; var cards=[];
       for(var i=0;i<12;i++) cards.push(pr[i%pr.length]); S.drawBoard={cards:shuffle(cards), picked:null}; render(); },
     flip:function(i){ if(S.drawBoard.picked!=null) return; S.drawBoard.picked=i; fanfare(); render();
