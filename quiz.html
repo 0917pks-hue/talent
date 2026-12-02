@@ -316,7 +316,8 @@
     var ids=presentIds();
     if(q.type==='apply'){
       after='<div class="tap-label">발표한 친구를 눌러 주세요</div><div class="chips">'+ids.map(function(id){
-        return '<button class="chip '+(S.spoke[id]?'ok':'')+'" onclick="Q.toggleSpoke(\''+id+'\')">'+esc(nameOf(id))+'</button>'; }).join('')+'</div>'+
+        return '<button class="chip '+(S.spoke[id]?'ok':'')+'" onclick="Q.toggleSpoke(\''+id+'\')">'+esc(nameOf(id))+'</button>'; }).join('')+
+        '<button class="chip" style="border-color:var(--green);color:var(--green)" onclick="Q.allSpoke()">🙌 모두 발표</button></div>'+
         '<div class="row"><button class="big-btn gold" onclick="Q.next()">'+(S.qi===total-1?'결과 보기 🏁':'다음 ▶')+'</button></div>';
     } else if(!R){
       after='<div class="row"><button class="big-btn gold" onclick="Q.reveal()">정답 보기 👀</button></div>';
@@ -421,6 +422,7 @@
     toggleCorrect:function(id){ var c=S.correct[S.qi]=S.correct[S.qi]||{}; var before=goalSuccess(); c[id]=!c[id]; if(!before&&goalSuccess()) fanfare(); render(); },
     allCorrect:function(){ var c=S.correct[S.qi]=S.correct[S.qi]||{}; var before=goalSuccess(); presentIds().forEach(function(id){c[id]=true;}); if(!before&&goalSuccess()) fanfare(); render(); },
     toggleSpoke:function(id){ S.spoke[id]=!S.spoke[id]; render(); },
+    allSpoke:function(){ presentIds().forEach(function(id){ S.spoke[id]=true; }); render(); },
     next:function(){ stopTimer(); if(S.qi<S.questions.length-1){ S.qi++; Q.go(); } else { S.view='result'; if(goalSuccess()) fanfare(); render(); saveResult(); } },
     cycle:function(id){ var cur=pointsOf(id); S.override[id]=cur>=WEEKLY_CAP?0:cur+1; S.saved=false; render(); saveResult(); },
     save:function(){
