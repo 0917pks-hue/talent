@@ -1694,7 +1694,8 @@
     {v:'bible_school', label:'☀️ 여름성경학교'},
     {v:'market', label:'🛒 달란트시장'},
     {v:'other', label:'📌 기타행사'},
-    {v:'links', label:'🔗 관련사이트'}
+    {v:'links', label:'🔗 관련사이트'},
+    {v:'quiz', label:'🎯 말씀퀴즈'}
   ];
   var SECONDARY_ADMIN_TABS = [
     {v:'budget', label:'💰 예산현황'},
@@ -1797,6 +1798,7 @@
       render();
     },
     selectMoreTab: function(v){
+      if(v==='quiz'){ window.location.href = 'quiz.html'; return; }
       state.view = v;
       state.moreMenuCollapsed = false;
       if((v==='market') && !state.totalsLoaded){ loadAllForTotals(); }
