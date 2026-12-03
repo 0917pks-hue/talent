@@ -106,6 +106,10 @@
   .navtabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:0 0 2vh;}
   .navtab{border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:12px;padding:1vh 1.4vw;font-size:clamp(14px,1.3vw,22px);font-weight:800;}
   .navtab.on{background:var(--navy);color:#fff;}
+  .blank{display:inline-block;min-width:3em;border-bottom:5px solid var(--gold);color:var(--blue);padding:0 .3em;letter-spacing:.08em;}
+  .blank.done{color:var(--green);border-color:var(--green);}
+  .hint-box{display:inline-block;background:#fff;border:4px dashed var(--gold);border-radius:18px;padding:1.4vh 2.4vw;font-size:clamp(28px,3.6vw,64px);font-weight:900;color:var(--blue);letter-spacing:.15em;margin-top:1vh;}
+  .hint-step{font-size:clamp(13px,1.2vw,20px);color:var(--gray);letter-spacing:0;font-weight:700;margin-bottom:4px;}
   .answer-box{background:#fff;border:5px solid var(--green);border-radius:20px;padding:2vh 3vw;font-size:clamp(26px,3.4vw,60px);font-weight:900;color:var(--green);}
   .wk-tag{background:#fff;border:1px solid var(--line);color:var(--gray);border-radius:999px;padding:3px 12px;font-size:clamp(12px,1.1vw,18px);}
   .pv{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px;font-size:14px;background:#fff;}
@@ -215,7 +219,7 @@
         out.push({type:'choice', q:p[1], options:opts, answer:Math.max(1,parseInt(p[3],10)||1)-1, explain:p[4]||''}); }
       else if(t==='순서') out.push({type:'order', q:p[1], items:(p[2]||'').split('/').map(function(s){return s.trim();}).filter(Boolean), explain:p[3]||''});
       else if(t==='적용') out.push({type:'apply', q:p[1]});
-      else if(t==='단답') out.push({type:'short', q:p[1], answer:p[2]||'', explain:p[3]||''});
+      else if(t==='단답') out.push({type:'short', q:p[1], answer:p[2]||'', explain:p[3]||'', hint:p[4]||''});
     });
     return out;
   }
@@ -264,10 +268,11 @@
     blocks.forEach(function(b,bi){
       var body=b.lines.join('\n'), ans='', exp='';
       body=body.replace(/(?:^|\s|\n)(?:해설|풀이|설명)\s*[:：]\s*([^\n]+)/,function(_,x){exp=x;return '\n';});
+      var hnt=''; body=body.replace(/(?:^|\s|\n|\()힌트\s*[:：]\s*([^\n\)]+)\)?/,function(_,x){hnt=x.trim();return '\n';});
       body=body.replace(/(?:^|\s|\n|\()(?:정답|답)\s*[:：\)]?\s*([^\n\)]+)\)?/,function(_,x){ans=x.trim();return '\n';});
       // 보기 찾기: 줄바꿈이든 한 줄이든 "1) 2) 3)", "①②③", "가. 나. 다.", "ㄱ. ㄴ.", "a) b)" 를 순서대로 찾아 쪼갬
       var sp=splitOptions(body.replace(/\n/g,' ')); var opts=sp.opts; body=sp.q;
-      var q=clean(body.replace(/\(?\s*[OoＯ○]\s*[\/,]\s*[XxＸ×]\s*\)?/g,'').replace(/\(\s*\)/g,''));
+      var q=clean(body.replace(/\(?\s*[OoＯ○]\s*[\/,]\s*[XxＸ×]\s*\)?/g,'').replace(/\(\s*\)/g,'( )'));
       var isOXq=/[OoＯ○]\s*[\/,]\s*[XxＸ×]/.test(body) || /\bOX\b/.test(body);
       var a=ans.replace(/\s/g,''), no='('+(bi+1)+'번) ';
       if(!q){ return; }
@@ -284,7 +289,7 @@
       if(isOXq || (oxA && a.length<=4)){
         if(!oxA) warnings.push(no+'O/X 정답이 없어서 O로 해 뒀어요 — 고쳐 주세요');
         out.push('OX | '+q+' | '+(oxA||'O')+(exp?' | '+clean(exp):'')); return; }
-      if(a){ out.push('단답 | '+q+' | '+clean(ans)+(exp?' | '+clean(exp):'')); return; }
+      if(a){ out.push('단답 | '+q+' | '+clean(ans)+((exp||hnt)?' | '+clean(exp):'')+(hnt?' | '+clean(hnt):'')); return; }
       out.push('적용 | '+q);
     });
     return {text:out.join('\n'), warnings:warnings};
@@ -296,6 +301,21 @@
     loaded[url]=new Promise(function(res,rej){ var sc=document.createElement('script'); sc.src=url; sc.onload=res; sc.onerror=function(){ delete loaded[url]; rej(new Error('도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')); }; document.head.appendChild(sc); });
     return loaded[url]; }
   function lastSundayOf(ym){ var p=ym.split('-'), d=new Date(+p[0], +p[1], 0); d.setDate(d.getDate()-d.getDay()); return localISO(d); }
+
+  // ---------- 단답 힌트: □□□□ → ㅇㅂㄹㅎ → 아**함 (직접 쓴 힌트가 있으면 마지막 단계로) ----------
+  var CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  function hintSteps(q){
+    var a=String(q.answer||''), ch=Array.from(a);
+    var boxes=ch.map(function(c){ return /\s/.test(c)?' ':'□'; }).join('');
+    var cho=ch.map(function(c){ var k=c.charCodeAt(0)-0xAC00; return (k>=0&&k<11172)?CHO[Math.floor(k/588)]:c; }).join('');
+    var idx=ch.map(function(c,i){return /\s/.test(c)?-1:i;}).filter(function(i){return i>=0;});
+    var first=idx[0], last=idx[idx.length-1];
+    var part=ch.map(function(c,i){ return /\s/.test(c)?' ':(i===first||(i===last&&idx.length>2))?c:'*'; }).join('');
+    var steps=[{label:'글자 수',text:boxes},{label:'첫 소리(초성)',text:cho}];
+    if(idx.length>1) steps.push({label:'첫 글자·끝 글자',text:part});
+    if(q.hint) steps.push({label:'선생님 힌트',text:q.hint});
+    return steps;
+  }
 
   // ---------- sound ----------
   var actx=null;
@@ -492,6 +512,15 @@
     return '<div class="goal"><div class="goal-fill" style="width:'+pct+'%"></div><div class="goal-txt">🎯 우리 반 목표 · 정답 '+c+' / '+t+(c>=t?' 성공! 🎉':'')+'</div></div>';
   }
 
+  // 문제 속 빈칸 "( )", "___", "□□" 자리에 힌트 → 정답을 채워서 보여 줌
+  function questionHtml(q,R){
+    var h=esc(q.q); if(q.type!=='short') return h;
+    var re=/_{2,}|\(\s*\)|（\s*）|□{2,}/; if(!re.test(h)) return h;
+    var hs=hintSteps(q), lv=Math.min(S.hint||0,hs.length);
+    var fill=R?esc(q.answer):(lv?esc(hs[lv-1].text):'&nbsp;?&nbsp;');
+    return h.replace(re,'<span class="blank'+(R?' done':'')+'">'+fill+'</span>');
+  }
+
   function vQuestion(){
     var q=S.questions[S.qi], total=S.questions.length, R=S.revealed, body='';
     var typeName={ox:'O / X',choice:'골라요',order:'순서 맞추기',apply:'생각 나누기',short:'맞혀 봐요'}[q.type];
@@ -508,7 +537,11 @@
                : S.order.map(function(idx,i){ return '<div class="order-item"><b>'+letters[i]+'</b>'+esc(q.items[idx])+'</div>'; });
       body='<div class="order-list">'+list.join('')+'</div>'+(R?'':'<div class="tap-label">손가락이나 말로 순서를 말해요! (예: B → A → D → C)</div>');
     } else if(q.type==='short'){
-      body=R?'<div class="answer-box">'+esc(q.answer)+'</div>':'<div class="tap-label" style="font-size:clamp(18px,2vw,34px)">아는 친구는 손 들고 말해 봐요! ✋</div>';
+      var hs=hintSteps(q), lv=Math.min(S.hint||0, hs.length), cur=lv?hs[lv-1]:null;
+      if(R) body='<div class="answer-box">'+esc(q.answer)+'</div>';
+      else body=(cur?'<div class="hint-box"><div class="hint-step">💡 힌트 '+lv+' · '+esc(cur.label)+'</div>'+esc(cur.text)+'</div>':
+                 '<div class="tap-label" style="font-size:clamp(18px,2vw,34px)">아는 친구는 손 들고 말해 봐요! ✋</div>')+
+        (lv<hs.length?'<div class="row" style="margin-top:2vh"><button class="big-btn ghost" onclick="Q.hint()">💡 힌트 '+(lv?'하나 더':'보기')+' ('+lv+'/'+hs.length+')</button></div>':'');
     } else {
       body='<div class="tap-label" style="font-size:clamp(18px,2vw,34px)">정답은 없어요. 생각을 자유롭게 말해 봐요! 🙌</div>';
     }
@@ -533,7 +566,7 @@
     var timer=(q.type==='apply'||R)?'':'<div class="timer" id="timer">'+S.timer+'</div>';
     return topBar('<button class="small-btn" onclick="Q.home()">⌂ 처음으로</button>')+
       '<div class="qbar"><span class="badge">'+(S.qi+1)+' / '+total+'</span><span class="badge" style="background:var(--gold);color:var(--navy-dark)">'+typeName+'</span>'+(q.week?'<span class="wk-tag">'+esc(q.week)+'</span>':'')+goalBar()+timer+'</div>'+
-      '<div class="center"><div class="question">'+esc(q.q)+'</div>'+body+after+'</div>';
+      '<div class="center"><div class="question">'+questionHtml(q,R)+'</div>'+body+after+'</div>';
   }
 
   function nameOf(id){ for(var i=0;i<S.students.length;i++) if(S.students[i].id===id) return S.students[i].name; return '?'; }
@@ -641,7 +674,7 @@
 
       '<label style="margin-top:16px;font-weight:700;color:var(--navy)">② 확인하고 고치기 (한 줄에 한 문제)</label>'+
       '<textarea id="eText" oninput="Q.preview()">'+esc(e.text)+'</textarea>'+
-      '<div class="hint">형식 (칸은 | 로, 보기는 / 로 나눠요)\nOX | 질문 | O 또는 X | 해설\n선택 | 질문 | 보기1 / 보기2 / 보기3 | 정답번호 | 해설\n순서 | 질문 | 첫째 / 둘째 / 셋째 (정답 순서대로 · 화면에선 섞여요)\n단답 | 질문 | 정답 | 해설\n적용 | 질문 (정답 없음 · 발표하면 점수)</div>'+
+      '<div class="hint">형식 (칸은 | 로, 보기는 / 로 나눠요)\nOX | 질문 | O 또는 X | 해설\n선택 | 질문 | 보기1 / 보기2 / 보기3 | 정답번호 | 해설\n순서 | 질문 | 첫째 / 둘째 / 셋째 (정답 순서대로 · 화면에선 섞여요)\n단답 | 질문 | 정답 | 해설 | 힌트(선택)   ← 💡 힌트 자동: □□□□ → ㅇㅂㄹㅎ → 아**함 · 문제에 ( ) 나 ___ 를 쓰면 그 자리가 빈칸이 돼요\n적용 | 질문 (정답 없음 · 발표하면 점수)</div>'+
       '<div id="ePreview"></div>'+
       '<div class="row" style="justify-content:flex-start"><button class="big-btn gold" style="font-size:16px" onclick="Q.saveQuiz()">💾 ③ 저장</button></div>'+
       '</div>'+
@@ -698,7 +731,8 @@
       Q.start(); },
     togglePresent:function(id){ S.present[id]=!S.present[id]; render(); },
     start:function(){ S.qi=0; S.correct={}; S.spoke={}; S.override={}; S.saved=false; Q.go(); },
-    go:function(){ var q=S.questions[S.qi]; S.revealed=false; S.view='q';
+    hint:function(){ S.hint=(S.hint||0)+1; beep(990,.12,'triangle'); render(); },
+    go:function(){ var q=S.questions[S.qi]; S.revealed=false; S.hint=0; S.view='q';
       S.order=(q.type==='order')?shuffle(q.items.map(function(_,i){return i;})):null;
       startTimer(q.type==='apply'?0:(q.type==='ox'?20:30)); render(); },
     reveal:function(){ stopTimer(); S.revealed=true; ding(); render(); },
@@ -823,7 +857,7 @@
       var bad=ta.value.split('\n').filter(function(l){ return l.trim() && !parseQuestions(l).length; });
       box.innerHTML='<div class="hint" style="margin-top:10px"><b>미리보기: '+qs.length+'문제</b>'+(bad.length?' · <span style="color:var(--red)">형식이 틀린 줄 '+bad.length+'개는 빠져요</span>':'')+'</div>'+
         (warnings||[]).map(function(w){ return '<div class="warnline">⚠ '+esc(w)+'</div>'; }).join('')+
-        qs.map(function(q,i){ var a=q.type==='ox'?'정답 '+q.answer:q.type==='choice'?'정답 '+(q.answer+1)+'번 ('+esc(q.options[q.answer]||'?')+')':q.type==='order'?esc(q.items.join(' → ')):q.type==='short'?'정답 '+esc(q.answer):'정답 없음';
+        qs.map(function(q,i){ var a=q.type==='ox'?'정답 '+q.answer:q.type==='choice'?'정답 '+(q.answer+1)+'번 ('+esc(q.options[q.answer]||'?')+')':q.type==='order'?esc(q.items.join(' → ')):q.type==='short'?'정답 '+esc(q.answer)+' · 힌트 '+hintSteps(q).map(function(h){return esc(h.text);}).join(' → '):'정답 없음';
           var opts=q.type==='choice'?'<div style="color:var(--gray)">'+q.options.map(function(o,j){return (j+1)+') '+esc(o);}).join('  ')+'</div>':'';
           return '<div class="pv"><span class="ty">'+tn[q.type]+'</span><b>'+(i+1)+'.</b> '+esc(q.q)+opts+'<div style="color:var(--green)">→ '+a+'</div></div>'; }).join('')+
         bad.map(function(l){ return '<div class="pv warn">⚠ 형식 확인: '+esc(l)+'</div>'; }).join(''); },
