@@ -598,11 +598,11 @@
     // 🎟️ 없는 친구도 누를 수 있음 → 선생님 찬스(비밀번호) / 연습 모드에서는 누구나
     var chips=S.students.map(function(s){ var t=ticketsOf(s.id), e=weekScore(s.id);
       return '<button class="chip '+(S.drawStudent===s.id?'on':(t?'ok':'bonus'))+'" onclick="Q.pickDrawer(\''+s.id+'\')">'+esc(s.name)+
-        ' <small>'+(S.practice?'연습':(t?'🎟️×'+t:e+'/'+th))+'</small></button>'; }).join('');
+        ' <small>'+(S.practice?'연습':(t?'🎟️×'+t:(e>=th?'✔ 이번 주 뽑음':e+'/'+th)))+'</small></button>'; }).join('');
     var L=cardLabels(), cards=S.board?S.board.cards:[], leftCount=cards.filter(function(c){return !c.by;}).length;
     var guide = S.justPicked!=null ? '🎉 '+esc(nameOf(cards[S.justPicked].by))+' → '+esc(cards[S.justPicked].prize)+'!'
               : S.drawStudent ? esc(nameOf(S.drawStudent))+(S.drawBonus?' (⭐ 선생님 찬스)':'')+', 카드 한 장을 골라요! 🃏'
-              : '말씀퀴즈 + 그 주 달란트가 '+th+'점 이상이면 뽑기 1번! 🎟️가 있는 친구를 먼저 눌러 주세요';
+              : '말씀퀴즈 + 그 주 달란트가 '+th+'점 이상이면 한 주에 뽑기 1번! 🎟️가 있는 친구를 먼저 눌러 주세요';
     var board='<div class="tap-label" style="font-size:clamp(18px,2vw,32px)">'+guide+'</div><div class="board">'+
       cards.map(function(c,i){ var opened=!!c.by, fresh=(S.justPicked===i);
         return '<button class="card '+(opened?'flip':'')+(opened&&!fresh?' opened':'')+'" onclick="Q.flip('+i+')" '+(opened?'disabled':'')+'>'+
