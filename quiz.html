@@ -196,6 +196,7 @@
   };
   var DEFAULT_SETTINGS = {
     threshold: 3,
+    drawStart: "2026-12-06",   // 이 주일부터 달란트만으로도 뽑기 집계 (그 전 지난 기록으로 뽑기권이 몰리지 않게)
     cardWords: "",
     prizes: ["다음 주 찬양 고르기 x1","선생님 의자에 앉기 x1","간식 먼저 고르기 x2","오늘의 기도 리더 x2","스티커 2장 x3","사탕 2개 x3"]
   };
@@ -403,13 +404,12 @@
       Object.keys(DEFAULT_QUIZZES).forEach(function(k){ S.quizzes[k]=DEFAULT_QUIZZES[k]; });
       r[1].docs.forEach(function(d){ S.quizzes[d.id]=d.data(); });
       if(r[2].exists) S.settings=Object.assign({},DEFAULT_SETTINGS,r[2].data());
-      var keys=Object.keys(S.quizzes).sort();
-      return selectWeek(keys[keys.length-1]);
+      return selectWeek(sundayOf(localISO(new Date())));   // 항상 이번 주(가장 최근 주일)로 시작
     }).catch(function(e){ document.getElementById('app').innerHTML='<div class="center"><p class="msg">불러오기 실패: '+esc(e.message)+'</p></div>'; });
   }
 
   function selectWeek(weekId){
-    S.mode='week'; S.weekId=weekId; S.questions=parseQuestions(quiz().text); S.present={}; S.weekTalent={};
+    S.mode='week'; S.weekId=weekId; S.questions=quiz()?parseQuestions(quiz().text):[]; S.present={}; S.weekTalent={};
     return Promise.all([db.collection('talent_attendance').doc(weekId).get(), db.collection('talent_checks').doc(sundayOf(weekId)).get()]).then(function(res){
       var d=res[0], att=d.exists?d.data():{};
       S.weekTalent=sumTalent(res[1].exists?res[1].data():{});
@@ -453,7 +453,9 @@
     return order.map(function(k){ return {name:k, left:m[k]}; }); }
   // 말씀퀴즈를 진행한 주만 집계 (퀴즈 시작 전의 지난 달란트 기록으로 뽑기권이 몰리지 않게)
   function comboOf(wk,id){ var q=((S.allChecks||{})[wk]||{})[id]||0, t=((S.talentByWeek||{})[wk]||{})[id]||0; return q+t; }
-  function weekScore(id){ var wk=sundayOf(S.weekId); return S.allChecks&&S.allChecks[wk]?comboOf(wk,id):0; }
+  // 집계하는 주: 말씀퀴즈를 한 주 + 시작일 이후 모든 주 (퀴즈 없이 달란트만 있어도 됨)
+  function weekCounts(wk){ return !!((S.allChecks||{})[wk]) || (/^\d{4}-\d{2}-\d{2}$/.test(wk) && wk>=(S.settings.drawStart||'9999')); }
+  function weekScore(id){ var wk=sundayOf(S.weekId); return weekCounts(wk)?comboOf(wk,id):0; }
   // 결과 화면에 들어오거나 점수를 조정할 때 자동 저장 (같은 주는 덮어쓰기 → 다시 해도 중복 안 됨)
   function saveResult(){
     var key=resultKey(), scores={};
@@ -467,7 +469,8 @@
   // 한 주에 기준점수 이상이면 그 주 뽑기 1번 (주당 최대 1번 → 과열 방지)
   // 월말 종합퀴즈('review-YYYY-MM')는 퀴즈 점수만으로 따로 1번 더 (달란트 합산 없음)
   function ticketsOf(id){ var th=S.settings.threshold, earned=0;
-    Object.keys(S.allChecks||{}).forEach(function(wk){ if(comboOf(wk,id)>=th) earned++; });
+    var wks={}; Object.keys(S.allChecks||{}).forEach(function(k){wks[k]=1;}); Object.keys(S.talentByWeek||{}).forEach(function(k){wks[k]=1;});
+    Object.keys(wks).forEach(function(wk){ if(weekCounts(wk) && comboOf(wk,id)>=th) earned++; });
     var used=S.draws.filter(function(d){return d.studentId===id && !d.bonus;}).length; return Math.max(0,earned-used); }
 
   function askAdmin(){ if(S.admin) return true; var p=prompt('관리자 비밀번호'); if(p===ADMIN_PASSWORD){S.admin=true; return true;} if(p!==null) alert('비밀번호가 틀렸어요'); return false; }
@@ -491,10 +494,24 @@
     return '<div class="navtabs">'+t.map(function(x){ return '<button class="navtab '+(active===x[0]?'on':'')+'" onclick="Q.nav(\''+x[0]+'\')">'+x[1]+'</button>'; }).join('')+'</div>'; }
 
   function vHome(){
-    var qz=quiz(); var keys=Object.keys(S.quizzes).sort().reverse();
-    var weekSel='<select class="small-btn" onchange="Q.week(this.value)">'+keys.map(function(k){return '<option value="'+k+'" '+(k===S.weekId?'selected':'')+'>'+weekLabel(k)+' · '+esc(S.quizzes[k].title)+'</option>';}).join('')+'</select>';
+    var qz=quiz(), thisWeek=sundayOf(localISO(new Date()));
+    var ks={}; Object.keys(S.quizzes).forEach(function(k){ks[k]=1;}); ks[thisWeek]=1; ks[S.weekId]=1;
+    var keys=Object.keys(ks).sort().reverse();
+    var weekSel='<select class="small-btn" onchange="Q.week(this.value)">'+keys.map(function(k){ var t=S.quizzes[k]?S.quizzes[k].title:'문제 아직 없음';
+      return '<option value="'+k+'" '+(k===S.weekId?'selected':'')+'>'+(k===thisWeek?'⭐ 이번 주 · ':'')+weekLabel(k)+' · '+esc(t)+'</option>';}).join('')+'</select>';
     var chips=S.students.map(function(s){ return '<button class="chip '+(S.present[s.id]?'on':'')+'" onclick="Q.togglePresent(\''+s.id+'\')">'+esc(s.name)+'</button>'; }).join('');
     var n=presentIds().length;
+    if(!qz){   // 이번 주 문제를 아직 안 넣은 경우
+      return topBar(weekSel)+navTabs('home')+
+        '<div class="center">'+
+        '<div class="sub">'+weekLabel(S.weekId)+' ('+S.weekId+')</div>'+
+        '<h1 class="title" style="font-size:clamp(24px,3vw,52px)">이 주일의 퀴즈 문제가 아직 없어요</h1>'+
+        '<div class="row"><button class="big-btn gold" onclick="Q.edit()">📝 '+weekLabel(S.weekId)+' 문제 넣기</button>'+
+        '<button class="big-btn ghost" onclick="Q.openDraw()">🎁 퀴즈 없이 뽑기만</button></div>'+
+        '<p class="msg" style="margin-top:2vh">말씀 탭에 설교가 올라와 있으면 제목·본문·원 포인트가 자동으로 채워져요.<br>지난 퀴즈를 하려면 위쪽 목록에서 주를 골라 주세요.</p>'+
+        '<div class="tap-label">오늘 온 친구 ('+n+'명 · 출석부에서 불러옴)</div><div class="chips">'+chips+'</div>'+
+        '</div>';
+    }
     return topBar(weekSel)+navTabs('home')+
       '<div class="center">'+
       '<div class="sub">'+weekLabel(S.weekId)+' · '+esc(qz.verse||'')+'</div>'+
@@ -680,6 +697,7 @@
       '</div>'+
       '<div class="panel"><b>🎁 뽑기 설정</b>'+
       '<label>뽑기 기준 점수 (한 주에 이 점수 이상이면 뽑기 1번)</label><input id="sTh" type="number" min="1" value="'+S.settings.threshold+'">'+
+      '<label>뽑기 집계 시작 주일 (이날부터는 퀴즈를 안 한 주도 달란트만으로 뽑기 가능)</label><input id="sStart" type="date" value="'+(S.settings.drawStart||'')+'">'+
       '<label>뽑기판 상품과 개수 (쉼표로 구분 · "상품 x개수" · 합계 12장 · 꽝 없음)</label><textarea id="sPrizes" style="min-height:70px" oninput="Q.countPrizes()">'+esc(S.settings.prizes.join(', '))+'</textarea>'+
       '<div class="hint" id="prizeCount"></div>'+
       '<label>카드 앞면 단어 12개 (쉼표로 구분 · "그림 단어" 또는 단어만 · 그 달 설교 주제에 맞게 바꿔요)</label>'+
@@ -708,7 +726,7 @@
       else location.href='./';
     },
     full:function(){ var el=document.documentElement; if(!document.fullscreenElement){ (el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el); } else document.exitFullscreen(); },
-    week:function(v){ selectWeek(v); },
+    week:function(v){ return selectWeek(v); },
     home:function(){ stopTimer(); S.view=(S.mode==='review')?'review':'home'; render(); },
     nav:function(v){ stopTimer();
       if(v==='home') return selectWeek(S.weekId);
@@ -730,7 +748,7 @@
       S.reviewQuiz={title:m+'월 말씀 종합퀴즈', verse:'', onePoint:'이번 달 말씀을 기억해요!'};
       Q.start(); },
     togglePresent:function(id){ S.present[id]=!S.present[id]; render(); },
-    start:function(){ S.qi=0; S.correct={}; S.spoke={}; S.override={}; S.saved=false; Q.go(); },
+    start:function(){ if(!S.questions.length){ alert('이 주일에는 퀴즈 문제가 없어요. 📝 문제 넣기에서 먼저 넣어 주세요'); return; } S.qi=0; S.correct={}; S.spoke={}; S.override={}; S.saved=false; Q.go(); },
     hint:function(){ S.hint=(S.hint||0)+1; beep(990,.12,'triangle'); render(); },
     go:function(){ var q=S.questions[S.qi]; S.revealed=false; S.hint=0; S.view='q';
       S.order=(q.type==='order')?shuffle(q.items.map(function(_,i){return i;})):null;
@@ -806,8 +824,10 @@
       if(!confirm((left?'아직 안 열린 카드가 '+left+'장 있어요.\n':'')+'지금 상품 설정으로 새 판을 만들까요? (열린 카드 기록은 지워져요)')) return;
       newBoard().then(function(){ S.justPicked=null; S.drawStudent=null; render(); }).catch(function(e){ alert('실패: '+e.message); }); },
     edit:function(toSettings){ if(!askAdmin()) return;
-      if(!S.ed){ var qz=S.quizzes[S.weekId]||{}; S.ed={date:S.weekId, title:qz.title||'', verse:qz.verse||'', onePoint:qz.onePoint||'', text:qz.text||''}; }
+      // 지금 보고 있는 주로 문제 넣기 화면을 연다 (문제가 없는 주면 말씀 탭 설교로 자동 채우기)
+      if(!S.ed || sundayOf(S.ed.date)!==S.weekId){ var qz=S.quizzes[S.weekId]||{}; S.ed={date:S.weekId, title:qz.title||'', verse:qz.verse||'', onePoint:qz.onePoint||'', text:qz.text||''}; }
       S.view='edit'; render(); Q.countPrizes(); Q.preview();
+      if(!S.quizzes[S.weekId] && toSettings!==true) Q.loadSermon(true);
       if(toSettings===true){ var el=document.getElementById('sTh'); if(el) el.scrollIntoView({behavior:'smooth',block:'center'}); } },
     editDate:function(v){
       var k=sundayOf(v), qz=S.quizzes[k];
@@ -876,7 +896,8 @@
     saveSettings:function(){
       var s={threshold:Math.max(1,parseInt(document.getElementById('sTh').value,10)||3),
         prizes:document.getElementById('sPrizes').value.split(',').map(function(x){return x.trim();}).filter(Boolean),
-        cardWords:document.getElementById('sCards').value.trim()};
+        cardWords:document.getElementById('sCards').value.trim(),
+        drawStart:sundayOf(document.getElementById('sStart').value||localISO(new Date()))};
       db.collection('talent_quiz_settings').doc('main').set(s).then(function(){ S.settings=s; alert('저장했어요'); })
         .catch(function(e){ alert('저장 실패: '+e.message); });
     }
