@@ -166,6 +166,9 @@
       fields:[{key:'content',label:'내용',type:'textarea'}],
       dateType:'date', fileUpload:true}
   };
+  // 일찍 온 어린이 시상(출석 순위)은 이 날짜 이전 주차까지만 운영 (2026년 11월 종료)
+  var RANKING_END_DATE = '2026-12-01';
+  function isRankingWeek(wk){ return wk < RANKING_END_DATE; }
   var BUDGET_INCOME_CATS = ['지원금','찬조','이월금'];
   var BUDGET_EXPENSE_CATS = ['토요놀이마당','여름성경학교','주일간식','기타행사'];
 
@@ -290,6 +293,33 @@
     });
   }
 
+  // 달란트 항목 표기: 출석·찬양·요송·말씀·모범어린이·기타 (1회만 정리, 요송 기본 1달란트)
+  function normalizeItems(){
+    var plan = [['출석',1],['찬양',2],['요송',3],['말씀',4],['모범어린이',5],['기타',6]];
+    plan.forEach(function(pr){
+      var nm = pr[0], ord = pr[1], found = null;
+      state.items.forEach(function(it){
+        if(found) return;
+        if(it.name===nm || (nm==='출석' && it.linked)) found = it;
+      });
+      if(!found){
+        var rec = {name:nm, linked:false, order:ord, aliases:[], weight:(nm==='모범어린이'?2:1), normV1:true};
+        db.collection('talent_items').add(rec).then(function(ref){
+          state.items.push(Object.assign({id:ref.id}, rec));
+          state.items.sort(function(x,y){ return (x.order||0)-(y.order||0); });
+          render();
+        });
+        return;
+      }
+      if(found.normV1) return;
+      var patch = {order:ord, normV1:true};
+      if(nm==='요송') patch.weight = 1;
+      Object.assign(found, patch);
+      db.collection('talent_items').doc(found.id).set(patch,{merge:true}).catch(function(){});
+    });
+    state.items.sort(function(x,y){ return (x.order||0)-(y.order||0); });
+  }
+
   function fetchWeek(weekId){
     return Promise.all([
       db.collection('talent_attendance').doc(weekId).get(),
@@ -325,6 +355,7 @@
     }).then(function(res){
       state.students = res[0].docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
       state.items = res[1].docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+      normalizeItems();
       state.awards = res[2].docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
       state.purchases = res[3].docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
       state.products = res[4].docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
@@ -436,7 +467,7 @@
     var rows = state.students.map(function(s){
       var attendCount = 0, top3Count = 0;
       Object.keys(allAttendance).forEach(function(wk){
-        if(!isSundayKey(wk)) return;
+        if(!isSundayKey(wk) || !isRankingWeek(wk)) return;
         if(String(year)!==wk.slice(0,4)) return;
         if(month && String(month).padStart(2,'0')!==wk.slice(5,7)) return;
         var wkData = allAttendance[wk] || {};
@@ -541,8 +572,9 @@
     var firstSun = firstSundayOfMonth(d.getFullYear(), mm);
     var weekNum = Math.floor((d.getDate() - firstSun.getDate())/7) + 1;
 
-    var ranked = getRankedList(wk);
+    var ranked = isRankingWeek(wk) ? getRankedList(wk) : state.students.filter(function(s){ var r=data[s.id]; var st=(r&&typeof r==='object')?r.status:r; return st==='ontime'; }).map(function(s){ return {id:s.id}; });
     var denseRanks = computeDenseRanks(data);
+    var useRank = isRankingWeek(wk);
     var lines = [];
     lines.push('['+mm+'월 '+weekNum+'주 출석현황] ('+wk+')');
     lines.push('');
@@ -552,7 +584,7 @@
         for(var j=0;j<state.students.length;j++){ if(state.students[j].id===o.id) s = state.students[j]; }
         if(!s) return;
         var rank = denseRanks[o.id];
-        lines.push((medal[rank] || (rank+'등'))+' '+s.name);
+        lines.push(useRank ? (medal[rank] || (rank+'등'))+' '+s.name : '출석 '+s.name);
       });
     } else {
       lines.push('(출석자 없음)');
@@ -597,7 +629,7 @@
       state.students.filter(function(s){return s.grade===g;}).forEach(function(s){
         var rec = data[s.id];
         var st = (rec && typeof rec === 'object') ? rec.status : (rec || '');
-        var hasSeq = !!(rec && typeof rec === 'object' && typeof rec.seq === 'number');
+        var hasSeq = isRankingWeek(wk) && !!(rec && typeof rec === 'object' && typeof rec.seq === 'number');
         var rank = hasSeq ? denseRanks[s.id] : null;
         var rankBadge = rank ? '<span class="rank-badge">'+(medal[rank] || (rank+'등'))+'</span>' : '';
         var reorderBtns = '';
@@ -620,7 +652,7 @@
     });
     if(!rows) rows = '<p class="empty">등록된 학생이 없어요. 명단관리에서 추가하세요.</p>';
     return weekNav()+shareCard+'<div class="card">'+rows+'</div>'+
-      '<p class="empty">💡 도착한 순서대로 "출석"을 누르면 자동으로 순위가 매겨져요. 순서가 잘못됐으면 ▲▼로 바로잡고, 두 명이 같이 도착했으면 뒤에 온 아이의 "🤝공동"을 눌러 앞사람과 같은 등수로 합쳐주세요.</p>'+
+      (isRankingWeek(wk) ? '<p class="empty">💡 도착한 순서대로 "출석"을 누르면 자동으로 순위가 매겨져요. 순서가 잘못됐으면 ▲▼로 바로잡고, 두 명이 같이 도착했으면 뒤에 온 아이의 "🤝공동"을 눌러 앞사람과 같은 등수로 합쳐주세요.</p>' : '<p class="empty">ℹ️ 2026년 12월부터 일찍 온 어린이 시상이 없어져 순위는 기록하지 않아요. 출석·지각은 그대로 1달란트예요.</p>')+
       renderBulkPanel();
   }
 
@@ -943,7 +975,8 @@
         '<div class="tot-col">'+r.attendCount+'주</div>'+
         '<div class="tot-col">'+r.top3Count+'회</div></div>';
     });
-    var lbCard = '<div class="card"><div style="font-weight:700;font-size:13px;margin-bottom:8px;">🏆 출석 순위 ('+(m===0?'연간':m+'월')+')</div>'+lbRows+'</div>';
+    var lbEnded = m>0 ? ((y+'-'+String(m).padStart(2,'0')+'-01') >= RANKING_END_DATE.slice(0,8)+'01' && (y+'-'+String(m).padStart(2,'0')) >= RANKING_END_DATE.slice(0,7)) : false;
+    var lbCard = lbEnded ? '<div class="card"><div style="font-size:12px;color:var(--muted,#888);">🏆 출석 순위 시상은 2026년 11월까지 운영되어 이 달부터는 없어요.</div></div>' : '<div class="card"><div style="font-weight:700;font-size:13px;margin-bottom:8px;">🏆 출석 순위 ('+(m===0?'연간':m+'월')+')</div>'+lbRows+'</div>';
 
     var gt = computeGrandTotalLeaderboard(y, m, false);
     var gtRows = '<div class="tot-row tot-head"><div class="tot-name">이름</div><div class="tot-col">총합계</div></div>';
@@ -1694,8 +1727,7 @@
     {v:'bible_school', label:'☀️ 여름성경학교'},
     {v:'market', label:'🛒 달란트시장'},
     {v:'other', label:'📌 기타행사'},
-    {v:'links', label:'🔗 관련사이트'},
-    {v:'quiz', label:'🎯 말씀퀴즈'}
+    {v:'links', label:'🔗 관련사이트'}
   ];
   var SECONDARY_ADMIN_TABS = [
     {v:'budget', label:'💰 예산현황'},
@@ -1798,7 +1830,6 @@
       render();
     },
     selectMoreTab: function(v){
-      if(v==='quiz'){ window.location.href = 'quiz.html'; return; }
       state.view = v;
       state.moreMenuCollapsed = false;
       if((v==='market') && !state.totalsLoaded){ loadAllForTotals(); }
@@ -1822,7 +1853,7 @@
         delete state.attendance[wk][studentId];
         patch[studentId] = firebase.firestore.FieldValue.delete();
       } else {
-        var seq = (status === 'ontime') ? nextSeq(wk) : null;
+        var seq = (status === 'ontime' && isRankingWeek(wk)) ? nextSeq(wk) : null;
         var rec = {status: status, seq: seq};
         state.attendance[wk][studentId] = rec;
         patch[studentId] = rec;
