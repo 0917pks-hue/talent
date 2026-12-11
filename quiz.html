@@ -307,6 +307,7 @@
   function loadScript(url){ if(loaded[url]) return loaded[url];
     loaded[url]=new Promise(function(res,rej){ var sc=document.createElement('script'); sc.src=url; sc.onload=res; sc.onerror=function(){ delete loaded[url]; rej(new Error('도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')); }; document.head.appendChild(sc); });
     return loaded[url]; }
+  function currentSunday(){ var d=new Date(), w=d.getDay(); d.setDate(d.getDate()+(w>=4?7-w:-w)); return localISO(d); }
   function lastSundayOf(ym){ var p=ym.split('-'), d=new Date(+p[0], +p[1], 0); d.setDate(d.getDate()-d.getDay()); return localISO(d); }
 
   // ---------- 단답 힌트: □□□□ → ㅇㅂㄹㅎ → 아**함 (직접 쓴 힌트가 있으면 마지막 단계로) ----------
@@ -410,7 +411,7 @@
       Object.keys(DEFAULT_QUIZZES).forEach(function(k){ S.quizzes[k]=DEFAULT_QUIZZES[k]; });
       r[1].docs.forEach(function(d){ S.quizzes[d.id]=d.data(); });
       if(r[2].exists) S.settings=Object.assign({},DEFAULT_SETTINGS,r[2].data());
-      return selectWeek(sundayOf(localISO(new Date())));   // 항상 이번 주(가장 최근 주일)로 시작
+      return selectWeek(currentSunday());   // 일~수: 지난 주일, 목~토: 다가오는 주일로 시작
     }).catch(function(e){ document.getElementById('app').innerHTML='<div class="center"><p class="msg">불러오기 실패: '+esc(e.message)+'</p></div>'; });
   }
 
@@ -500,7 +501,7 @@
     return '<div class="navtabs">'+t.map(function(x){ return '<button class="navtab '+(active===x[0]?'on':'')+'" onclick="Q.nav(\''+x[0]+'\')">'+x[1]+'</button>'; }).join('')+'</div>'; }
 
   function vHome(){
-    var qz=quiz(), thisWeek=sundayOf(localISO(new Date()));
+    var qz=quiz(), thisWeek=currentSunday();
     var ks={}; Object.keys(S.quizzes).forEach(function(k){ks[k]=1;}); ks[thisWeek]=1; ks[S.weekId]=1;
     var keys=Object.keys(ks).sort().reverse();
     var weekSel='<select class="small-btn" onchange="Q.week(this.value)">'+keys.map(function(k){ var t=S.quizzes[k]?S.quizzes[k].title:'문제 아직 없음';
@@ -523,9 +524,9 @@
       '<div class="sub">'+weekLabel(S.weekId)+' · '+esc(qz.verse||'')+'</div>'+
       '<h1 class="title">'+esc(qz.title)+'</h1>'+
       '<div class="onepoint">'+esc(qz.onePoint||'')+'</div>'+
-      '<div class="tap-label">오늘 온 친구를 눌러 주세요 ('+n+'명)</div>'+
+      '<div class="tap-label">오늘 온 친구를 눌러 주세요 ('+n+'명) &nbsp;<button class="small-btn" onclick="Q.allPresent()">'+(n===S.students.length?'모두 해제':'✔ 모두 선택')+'</button></div>'+
       '<div class="chips">'+chips+'</div>'+
-      '<div class="row"><button class="big-btn gold" onclick="Q.start()" '+(n?'':'disabled style="opacity:.4"')+'>▶ 퀴즈 시작 ('+S.questions.length+'문제)</button>'+
+      '<div class="row"><button class="big-btn gold" onclick="Q.start()" '+(n||S.practice?'':'disabled style="opacity:.4"')+'>'+(n||S.practice?'▶ 퀴즈 시작 ('+S.questions.length+'문제)':'👆 온 친구를 먼저 눌러 주세요')+'</button>'+
       '<button class="big-btn ghost" onclick="Q.openDraw()">🎁 뽑기판</button></div>'+
       '</div>';
   }
@@ -754,7 +755,10 @@
       S.reviewQuiz={title:m+'월 말씀 종합퀴즈', verse:'', onePoint:'이번 달 말씀을 기억해요!'};
       Q.start(); },
     togglePresent:function(id){ S.present[id]=!S.present[id]; render(); },
-    start:function(){ if(!S.questions.length){ alert('이 주일에는 퀴즈 문제가 없어요. 📝 문제 넣기에서 먼저 넣어 주세요'); return; } S.qi=0; S.correct={}; S.spoke={}; S.override={}; S.saved=false; Q.go(); },
+    allPresent:function(){ var all=presentIds().length===S.students.length; S.students.forEach(function(s){ S.present[s.id]=!all; }); render(); },
+    start:function(){ if(S.practice && !presentIds().length) S.students.forEach(function(s){ S.present[s.id]=true; });
+      if(!presentIds().length){ alert('오늘 온 친구 이름을 먼저 눌러 주세요'); return; }
+      if(!S.questions.length){ alert('이 주일에는 퀴즈 문제가 없어요. 📝 문제 넣기에서 먼저 넣어 주세요'); return; } S.qi=0; S.correct={}; S.spoke={}; S.override={}; S.saved=false; Q.go(); },
     hint:function(){ S.hint=(S.hint||0)+1; beep(990,.12,'triangle'); render(); },
     go:function(){ var q=S.questions[S.qi]; S.revealed=false; S.hint=0; S.view='q';
       S.order=(q.type==='order')?shuffle(q.items.map(function(_,i){return i;})):null;
