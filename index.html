@@ -133,7 +133,7 @@
     {id:'attendance', name:'출석', linked:true, order:1, weight:1},
     {id:'yosong', name:'요송', linked:false, order:2, weight:1},
     {id:'malsseum', name:'말씀', linked:false, order:3, weight:1},
-    {id:'model', name:'모범어린이', linked:false, order:4, weight:2}
+    {id:'model', name:'모범', linked:false, order:4, weight:2}
   ];
   var DEFAULT_STUDENTS = [
     {name:'김민율', grade:1},
@@ -295,21 +295,26 @@
 
   // 달란트 항목 표기: 출석·찬양·요송·말씀·모범어린이·기타 (1회만 정리, 요송 기본 1달란트)
   function normalizeItems(){
-    var plan = [['출석',1],['찬양',2],['요송',3],['말씀',4],['모범어린이',5],['기타',6]];
+    var plan = [['출석',1],['찬양',2],['요송',3],['말씀',4],['모범',5],['기타',6]];
     plan.forEach(function(pr){
       var nm = pr[0], ord = pr[1], found = null;
       state.items.forEach(function(it){
         if(found) return;
-        if(it.name===nm || (nm==='출석' && it.linked)) found = it;
+        if(it.name===nm || (nm==='출석' && it.linked) || (nm==='모범' && it.name==='모범어린이')) found = it;
       });
       if(!found){
-        var rec = {name:nm, linked:false, order:ord, aliases:[], weight:(nm==='모범어린이'?2:1), normV1:true};
+        var rec = {name:nm, linked:false, order:ord, aliases:[], weight:(nm==='모범'?2:1), aliases:(nm==='모범'?['모범어린이']:[]), normV1:true};
         db.collection('talent_items').add(rec).then(function(ref){
           state.items.push(Object.assign({id:ref.id}, rec));
           state.items.sort(function(x,y){ return (x.order||0)-(y.order||0); });
           render();
         });
         return;
+      }
+      if(nm==='모범' && found.name==='모범어린이'){
+        var al = (found.aliases||[]).slice(); if(al.indexOf('모범어린이')<0) al.push('모범어린이');
+        found.name='모범'; found.aliases=al;
+        db.collection('talent_items').doc(found.id).set({name:'모범', aliases:al},{merge:true}).catch(function(){});
       }
       if(found.normV1) return;
       var patch = {order:ord, normV1:true};
@@ -1727,7 +1732,8 @@
     {v:'bible_school', label:'☀️ 여름성경학교'},
     {v:'market', label:'🛒 달란트시장'},
     {v:'other', label:'📌 기타행사'},
-    {v:'links', label:'🔗 관련사이트'}
+    {v:'links', label:'🔗 관련사이트'},
+    {v:'quiz', label:'🎯 말씀퀴즈'}
   ];
   var SECONDARY_ADMIN_TABS = [
     {v:'budget', label:'💰 예산현황'},
@@ -1830,6 +1836,7 @@
       render();
     },
     selectMoreTab: function(v){
+      if(v==='quiz'){ window.location.href = 'quiz.html'; return; }
       state.view = v;
       state.moreMenuCollapsed = false;
       if((v==='market') && !state.totalsLoaded){ loadAllForTotals(); }
