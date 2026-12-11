@@ -83,6 +83,12 @@
   .front .cnum{position:absolute;top:6px;left:10px;font-size:clamp(14px,1.6vw,28px);color:#fff;opacity:.85;}
   .front .cemo{font-size:clamp(28px,3.6vw,64px);line-height:1;}
   .front .cword{font-size:clamp(16px,1.9vw,34px);color:var(--gold);}
+  .board.many{grid-template-columns:repeat(6,1fr);gap:1.2vh 1vw;max-width:1300px;}
+  .board.many .card{aspect-ratio:5/4;}
+  .board.many .front .cnum{position:static;font-size:clamp(22px,2.6vw,46px);color:#fff;opacity:1;font-weight:900;}
+  .board.many .front .cemo{font-size:clamp(18px,2vw,36px);}
+  .board.many .front .cword{display:none;}
+  .board.many .back{font-size:clamp(12px,1.3vw,22px);}
   .back{background:var(--gold);color:var(--navy-dark);transform:rotateY(180deg);font-size:clamp(14px,1.7vw,28px);line-height:1.3;}
   .card.opened .back{background:#e9e2d0;color:#8a8577;}
   .card.opened{cursor:default;}
@@ -144,6 +150,8 @@
     .res-row.head{font-size:12px;}
     .celebrate{font-size:24px;}
     .board{grid-template-columns:repeat(3,1fr);gap:8px;}
+    .board.many{grid-template-columns:repeat(5,1fr);gap:5px;}
+    .board.many .front .cnum{font-size:18px;} .board.many .front .cemo{font-size:14px;} .board.many .back{font-size:11px;}
     .front .cemo{font-size:26px;} .front .cword{font-size:14px;} .front .cnum{font-size:12px;top:4px;left:6px;} .back{font-size:13px;}
     .panel textarea{min-height:160px;}
   }
@@ -169,14 +177,16 @@
   // 뽑기 카드 앞면 (번호 + 성경·교회 단어) — 아이들이 "7번 무지개!"처럼 쉽게 고르도록
   var DEFAULT_CARD_WORDS = "❤️ 사랑, 🙏 기도, 🎵 찬양, 📖 성경, 🕊️ 비둘기, 🌈 무지개, 🐑 어린양, ⛪ 교회, 🍞 오병이어, 🚢 노아방주, 👑 다윗왕, ✝️ 십자가";
   // "❤️ 사랑, 🙏 기도, ..." → [['❤️','사랑'], ...] 12장 (모자라면 반복, 그림 없이 단어만 써도 됨)
-  function cardLabels(){
+  var RECOMMENDED={12:["1등 x1","2등 x1","3등 x2","4등 x3","5등 x5"],20:["1등 x1","2등 x2","3등 x3","4등 x5","5등 x9"],30:["1등 x1","2등 x2","3등 x4","4등 x8","5등 x15"]};
+  function boardN(){ return S.settings.boardSize||12; }
+  function cardLabels(count){
     var items=(S.settings.cardWords||DEFAULT_CARD_WORDS).split(',').map(function(x){return x.trim();}).filter(Boolean).map(function(x){
       var m=x.match(/^(\S+)\s+(.+)$/);
       if(m && !/[가-힣A-Za-z0-9]/.test(m[1])) return [m[1],m[2]];   // 첫 칸이 그림(이모지)이면 분리
       return ['',x];
     });
     if(!items.length) items=[['','?']];
-    var out=[]; for(var i=0;i<12;i++) out.push(items[i%items.length]); return out;
+    var out=[], n=count||boardN(); for(var i=0;i<n;i++) out.push(items[i%items.length]); return out;
   }
 
   // ---- 11월 2주 (2026-11-08) 말씀 기반 기본 문제 ----
@@ -204,7 +214,8 @@
     threshold: 3,
     drawStart: "2026-12-06",   // 이 주일부터 달란트만으로도 뽑기 집계 (그 전 지난 기록으로 뽑기권이 몰리지 않게)
     cardWords: "",
-    prizes: ["1등 x1","2등 x1","3등 x2","4등 x3","5등 x5"],   // 선물은 현장에서 등수에 맞게
+    boardSize: 30,
+    prizes: ["1등 x1","2등 x2","3등 x4","4등 x8","5등 x15"],   // 선물은 현장에서 등수에 맞게
     prizeMode: "rank"
   };
 
@@ -412,7 +423,7 @@
       Object.keys(DEFAULT_QUIZZES).forEach(function(k){ S.quizzes[k]=DEFAULT_QUIZZES[k]; });
       r[1].docs.forEach(function(d){ S.quizzes[d.id]=d.data(); });
       if(r[2].exists){ var saved=r[2].data(); S.settings=Object.assign({},DEFAULT_SETTINGS,saved);
-        if(saved.prizeMode!=='rank'){ S.settings.prizes=DEFAULT_SETTINGS.prizes; S.settings.prizeMode='rank';
+        if(saved.prizeMode!=='rank' || !saved.boardSize){ S.settings.prizes=DEFAULT_SETTINGS.prizes; S.settings.prizeMode='rank'; S.settings.boardSize=DEFAULT_SETTINGS.boardSize;
           db.collection('talent_quiz_settings').doc('main').set(S.settings).catch(function(){}); } }
       return selectWeek(currentSunday());   // 일~수: 지난 주일, 목~토: 다가오는 주일로 시작
     }).catch(function(e){ document.getElementById('app').innerHTML='<div class="center"><p class="msg">불러오기 실패: '+esc(e.message)+'</p></div>'; });
@@ -444,7 +455,8 @@
       if(S.practice){ S.board=null; return newBoard(); }   // 연습 모드: 진짜 판은 건드리지 않고 새 판으로 연습
       if(r[2].exists){ S.board=r[2].data();
         var old=S.board.cards.some(function(c){ return !/^\d+\s*등$/.test(String(c.prize).trim()); });
-        if(!old) return; }
+        var untouched=S.board.cards.every(function(c){ return !c.by; });
+        if(!old && !(untouched && S.board.cards.length!==boardN())) return; }
       return newBoard();                                   // 처음이면 판을 하나 만든다
     });
   }
@@ -455,7 +467,7 @@
   function newBoard(){
     var cards=[]; prizeList().forEach(function(p){ for(var i=0;i<p.n;i++) cards.push(p.name); });
     var filler=cards.length?cards[cards.length-1]:'칭찬 도장';
-    while(cards.length<12) cards.push(filler); cards=shuffle(cards.slice(0,12));
+    var n=boardN(); while(cards.length<n) cards.push(filler); cards=shuffle(cards.slice(0,n));
     S.board={createdAt:new Date().toISOString(), cards:cards.map(function(p){ return {prize:p, by:null}; })};
     if(S.practice) return Promise.resolve();            // 연습 모드: 화면에서만 새 판
     return db.collection('talent_quiz_board').doc('current').set(S.board);
@@ -630,11 +642,11 @@
     var chips=S.students.map(function(s){ var t=ticketsOf(s.id), e=weekScore(s.id);
       return '<button class="chip '+(S.drawStudent===s.id?'on':(t?'ok':'bonus'))+'" onclick="Q.pickDrawer(\''+s.id+'\')">'+esc(s.name)+
         ' <small>'+(S.practice?'연습':(t?'🎟️×'+t:(e>=th?'✔ 이번 주 뽑음':e+'/'+th)))+'</small></button>'; }).join('');
-    var L=cardLabels(), cards=S.board?S.board.cards:[], leftCount=cards.filter(function(c){return !c.by;}).length;
+    var cards=S.board?S.board.cards:[], L=cardLabels(cards.length), leftCount=cards.filter(function(c){return !c.by;}).length;
     var guide = S.justPicked!=null ? '🎉 '+esc(nameOf(cards[S.justPicked].by))+' → '+prizeLabel(cards[S.justPicked].prize)+'!'
               : S.drawStudent ? esc(nameOf(S.drawStudent))+(S.drawBonus?' (⭐ 선생님 찬스)':'')+', 카드 한 장을 골라요! 🃏'
               : '말씀퀴즈 + 그 주 달란트가 '+th+'점 이상이면 한 주에 뽑기 1번! 🎟️가 있는 친구를 먼저 눌러 주세요';
-    var board='<div class="tap-label" style="font-size:clamp(18px,2vw,32px)">'+guide+'</div><div class="board">'+
+    var board='<div class="tap-label" style="font-size:clamp(18px,2vw,32px)">'+guide+'</div><div class="board'+(cards.length>12?' many':'')+'">'+
       cards.map(function(c,i){ var opened=!!c.by, fresh=(S.justPicked===i);
         return '<button class="card '+(opened?'flip':'')+(opened&&!fresh?' opened':'')+'" onclick="Q.flip('+i+')" '+(opened?'disabled':'')+'>'+
           '<div class="card-inner"><div class="face front"><span class="cnum">'+(i+1)+'</span><span class="cemo">'+esc(L[i][0])+'</span><span class="cword">'+esc(L[i][1])+'</span></div>'+
@@ -712,9 +724,11 @@
       '<div class="panel"><b>🎁 뽑기 설정</b>'+
       '<label>뽑기 기준 점수 (한 주에 이 점수 이상이면 뽑기 1번)</label><input id="sTh" type="number" min="1" value="'+S.settings.threshold+'">'+
       '<label>뽑기 집계 시작 주일 (이날부터는 퀴즈를 안 한 주도 달란트만으로 뽑기 가능)</label><input id="sStart" type="date" value="'+(S.settings.drawStart||'')+'">'+
-      '<label>뽑기판 등수와 장수 (쉼표로 구분 · "등수 x장수" · 합계 12장 · 선물은 현장에서 등수에 맞게)</label><textarea id="sPrizes" style="min-height:70px" oninput="Q.countPrizes()">'+esc(S.settings.prizes.join(', '))+'</textarea>'+
+      '<label>뽑기판 카드 수</label><select id="sSize" onchange="Q.sizeChanged()">'+[12,20,30].map(function(n){ return '<option value="'+n+'" '+(n===boardN()?'selected':'')+'>'+n+'장'+(n===30?' (한 달용 추천)':'')+'</option>'; }).join('')+'</select>'+
+      '<label>등수와 장수 (쉼표로 구분 · "등수 x장수" · 선물은 현장에서 등수에 맞게)</label><textarea id="sPrizes" style="min-height:70px" oninput="Q.countPrizes()">'+esc(S.settings.prizes.join(', '))+'</textarea>'+
+      '<div class="in-btns"><button class="small-btn" onclick="Q.recommendPrizes()">✨ 추천 구성 넣기</button></div>'+
       '<div class="hint" id="prizeCount"></div>'+
-      '<label>카드 앞면 단어 12개 (쉼표로 구분 · "그림 단어" 또는 단어만 · 그 달 설교 주제에 맞게 바꿔요)</label>'+
+      '<label>카드 앞면 단어 (쉼표로 구분 · "그림 단어" 또는 단어만 · 12장일 때는 단어가, 20·30장일 때는 번호와 그림이 크게 나와요)</label>'+
       '<textarea id="sCards" style="min-height:70px">'+esc(S.settings.cardWords||DEFAULT_CARD_WORDS)+'</textarea>'+
       '<div class="hint">예) 12월 성탄: ⭐ 베들레헴별, 👶 아기예수, 🐑 목자, 🎁 황금, 👑 동방박사, 🌟 천사, 🏠 마구간, 🕯️ 촛불, 🎄 트리, 🔔 종, ❤️ 사랑, 🙏 기도</div>'+
       '<div class="row" style="justify-content:flex-start"><button class="big-btn gold" style="font-size:16px" onclick="Q.saveSettings()">💾 설정 저장</button></div>'+
@@ -909,12 +923,15 @@
     },
     countPrizes:function(){ var el=document.getElementById('prizeCount'); if(!el) return;
       var t=0; document.getElementById('sPrizes').value.split(',').forEach(function(x){ x=x.trim(); if(!x) return; var m=x.match(/[x×X]\s*(\d+)\s*$/); t+=m?parseInt(m[1],10):1; });
-      el.textContent='지금 합계: '+t+'장 '+(t===12?'✔':(t<12?'(모자란 '+(12-t)+'장은 마지막 상품으로 채워요)':'(12장이 넘어요 — 넘는 건 빠져요)'))+'\n예) 1등 x1, 2등 x1, 3등 x2, 4등 x3, 5등 x5 — 높은 등수는 적게 넣으면 뒤에 뽑는 친구도 기대할 수 있어요.\n※ 상품을 바꾼 뒤에는 뽑기판에서 🔄 새 판 만들기를 눌러야 적용돼요.'; },
+      var szEl=document.getElementById('sSize'), n=(szEl&&parseInt(szEl.value,10))||boardN(); if(!RECOMMENDED[n]) n=30;
+      el.textContent='지금 합계: '+t+'장 / 카드 '+n+'장 '+(t===n?'✔':(t<n?'(모자란 '+(n-t)+'장은 마지막 등수로 채워요)':'('+n+'장이 넘어요 — 넘는 건 빠져요)'))+'\n추천) '+RECOMMENDED[n].join(', ')+'\n높은 등수는 적게 넣어야 뒤에 뽑는 친구도 기대할 수 있어요.\n※ 바꾼 뒤에는 💾 설정 저장 → 뽑기판에서 🔄 새 판 만들기를 눌러야 적용돼요.'; },
+    sizeChanged:function(){ Q.recommendPrizes(); },
+    recommendPrizes:function(){ var n=parseInt(document.getElementById('sSize').value,10); if(!RECOMMENDED[n]) n=30; document.getElementById('sPrizes').value=RECOMMENDED[n].join(', '); Q.countPrizes(); },
     saveSettings:function(){
       var s={threshold:Math.max(1,parseInt(document.getElementById('sTh').value,10)||3),
         prizes:document.getElementById('sPrizes').value.split(',').map(function(x){return x.trim();}).filter(Boolean),
         cardWords:document.getElementById('sCards').value.trim(),
-        drawStart:sundayOf(document.getElementById('sStart').value||localISO(new Date())), prizeMode:'rank'};
+        drawStart:sundayOf(document.getElementById('sStart').value||localISO(new Date())), prizeMode:'rank', boardSize:parseInt(document.getElementById('sSize').value,10)||30};
       db.collection('talent_quiz_settings').doc('main').set(s).then(function(){ S.settings=s; alert('저장했어요'); })
         .catch(function(e){ alert('저장 실패: '+e.message); });
     }
